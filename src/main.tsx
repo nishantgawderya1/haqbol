@@ -31,6 +31,7 @@ import {
   calculation,
   format,
   isYes,
+  isNo,
   isApproval,
   correctionField,
   canApprove,
@@ -44,6 +45,11 @@ import { saveCase, loadCase, clearCase, putFile, getFile } from "./storage";
 import { exportPack, download } from "./export";
 import { VoiceSettings, type VoicePreferences } from "./VoiceSettings";
 import { confirmReply, spokenSummary, missingFields } from "./conversation";
+import {
+  beginBrowserRecognition,
+  browserRecognitionAvailable,
+  type BrowserRecognitionSession,
+} from "./browserRecognition";
 import "./style.css";
 
 type Screen = "home" | "talk" | "review" | "caseworker";
@@ -61,6 +67,11 @@ function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [lang, setLang] = useState<"hi" | "en">("hi");
   const [consent, setConsent] = useState(false);
+  const browserAsrAvailable = browserRecognitionAvailable();
+  const [speechMode, setSpeechMode] = useState<"browser" | "local">(() =>
+    browserRecognitionAvailable() ? "browser" : "local",
+  );
+  const [recognitionNotice, setRecognitionNotice] = useState("");
   const [step, setStep] = useState(-1);
   const [pending, setPending] = useState<Pending | null>(null);
   const [readRevision, setReadRevision] = useState<number | null>(null);
@@ -95,11 +106,15 @@ function App() {
   const returnToReview = useRef(false);
   const speechRequest = useRef(0);
   const audioUrl = useRef<string | null>(null);
+  const browserSession = useRef<BrowserRecognitionSession | null>(null);
+  const discardRecording = useRef(false);
+  const captureVersion = useRef(0);
   cRef.current = c;
   const calc = calculation(c);
   const hi = lang === "hi";
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+    if (screen === "home" || screen === "caseworker") cancelRecording();
   }, [screen]);
   useEffect(() => {
     let alive = true;
@@ -168,6 +183,7 @@ function App() {
       audio.current?.pause();
       if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
       clearTimeout(timer.current);
+      browserSession.current?.abort();
     },
     [],
   );
@@ -185,6 +201,17 @@ function App() {
     setSpeaking(false);
     setVoiceLoading(false);
     setPreviewing(false);
+  }
+  function cancelRecording() {
+    captureVersion.current++;
+    discardRecording.current = true;
+    browserSession.current?.abort();
+    browserSession.current = null;
+    if (recorder.current?.state === "recording") recorder.current.stop();
+    stream.current?.getTracks().forEach((t) => t.stop());
+    clearTimeout(timer.current);
+    setRecording(false);
+    setBusy(false);
   }
   async function speak(text: string, publicSample = false) {
     stopSpeaking();
@@ -364,6 +391,14 @@ function App() {
     }
     const { next, turn } = addTurn(text, audioKey);
     if (screen === "review") {
+      if (isNo(text)) {
+        say(
+          hi
+            ? "आपकी बात अभी मंज़ूर नहीं की गई है। कौन सी बात बदलनी है, बताइए।"
+            : "The account is not approved. Tell me which detail to change.",
+        );
+        return;
+      }
       const f = correctionField(text);
       if (!f) {
         say(
@@ -390,6 +425,20 @@ function App() {
     }
     if (step < 0) {
       ask(0, next);
+      return;
+    }
+    if (pending && isNo(text)) {
+      const field = pending.field;
+      setPending(null);
+      say(hi ? questions[field] : englishQuestions[field]);
+      return;
+    }
+    if (!pending && isYes(text)) {
+      say(
+        hi
+          ? "पहले इस सवाल का जवाब बताइए। अभी केवल “हाँ” से कोई बात सही नहीं मानी जाएगी।"
+          : "Please answer this question first. There is no detail waiting for a yes confirmation.",
+      );
       return;
     }
     if (pending && isYes(text)) {
@@ -466,7 +515,11 @@ function App() {
       setError(String(e));
     }
   }
-  async function transcribe(blob: Blob, name = "recording.webm") {
+  async function transcribe(
+    blob: Blob,
+    name = "recording.webm",
+    version = captureVersion.current,
+  ) {
     if (!consent) {
       setScreen("home");
       setError(
@@ -483,10 +536,15 @@ function App() {
       const r = await fetch("/api/transcribe", { method: "POST", body: fd });
       const result = await r.json();
       if (!r.ok) throw Error(result.detail || "Speech was not understood.");
+      if (discardRecording.current || version !== captureVersion.current)
+        return;
       const key = uid();
       await putFile(key, blob);
-      receive(result.text, key);
+      if (!discardRecording.current && version === captureVersion.current)
+        receive(result.text, key);
     } catch (e) {
+      if (discardRecording.current || version !== captureVersion.current)
+        return;
       const n = failures + 1;
       setFailures(n);
       const m =
@@ -496,8 +554,47 @@ function App() {
       setError(`${m} ${e instanceof Error ? e.message : ""}`);
       say(m);
     } finally {
-      setBusy(false);
+      if (version === captureVersion.current) setBusy(false);
     }
+  }
+  async function processRecording(
+    blob: Blob,
+    name: string,
+    session: BrowserRecognitionSession | null,
+    version: number,
+  ) {
+    const active = () =>
+      !discardRecording.current && version === captureVersion.current;
+    const announceRetry = () => {
+      const notice = hi
+        ? "आवाज़ पहचानने में दिक्कत हुई। आपकी रिकॉर्डिंग इसी सर्वर पर फिर समझ रहे हैं। थोड़ा इंतज़ार कीजिए।"
+        : "Recognition had a problem. Retrying your recording on this server. Please wait.";
+      setRecognitionNotice(notice);
+      void speak(notice);
+    };
+    if (!active()) return;
+    if (session) {
+      setBusy(true);
+      try {
+        const result = await session.finish();
+        if (!active()) return;
+        if (!result.error && result.text.trim()) {
+          const key = uid();
+          await putFile(key, blob);
+          if (active()) receive(result.text, key);
+          return;
+        }
+        announceRetry();
+      } catch {
+        if (active()) announceRetry();
+      } finally {
+        if (version === captureVersion.current) {
+          setBusy(false);
+          browserSession.current = null;
+        }
+      }
+    }
+    if (active()) await transcribe(blob, name, version);
   }
   async function toggleRecording() {
     if (!consent) {
@@ -514,7 +611,7 @@ function App() {
     }
     stopSpeaking();
     setError("");
-    if (health.status !== "ready") {
+    if (speechMode === "local" && health.status !== "ready") {
       say(
         lang === "hi"
           ? "आवाज़ पहचानने वाला मॉडल अभी तैयार नहीं है। ऊपर की स्थिति देखिए और फिर कोशिश कीजिए।"
@@ -522,7 +619,11 @@ function App() {
       );
       return;
     }
+    const version = ++captureVersion.current;
     try {
+      setBusy(true);
+      discardRecording.current = false;
+      setRecognitionNotice("");
       const media = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -530,11 +631,28 @@ function App() {
           autoGainControl: true,
         },
       });
+      if (version !== captureVersion.current) {
+        media.getTracks().forEach((t) => t.stop());
+        return;
+      }
       stream.current = media;
       const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(
         (t) => MediaRecorder.isTypeSupported(t),
       );
       const r = new MediaRecorder(media, type ? { mimeType: type } : undefined);
+      let session: BrowserRecognitionSession | null = null;
+      if (speechMode === "browser" && browserAsrAvailable) {
+        try {
+          session = beginBrowserRecognition(media.getAudioTracks()[0], lang);
+          browserSession.current = session;
+        } catch {
+          setRecognitionNotice(
+            hi
+              ? "ब्राउज़र की पहचान उपलब्ध नहीं है। रिकॉर्डिंग इसी सर्वर पर समझी जाएगी।"
+              : "Browser recognition is unavailable. This recording will use the server.",
+          );
+        }
+      }
       recorder.current = r;
       const chunks: BlobPart[] = [];
       r.ondataavailable = (e) => {
@@ -542,10 +660,14 @@ function App() {
       };
       r.onstop = () => {
         setRecording(false);
+        // Stop recognition before releasing its track, retaining the full final result.
+        if (session) void session.finish();
         media.getTracks().forEach((t) => t.stop());
-        void transcribe(
+        void processRecording(
           new Blob(chunks, { type: r.mimeType }),
           r.mimeType.includes("mp4") ? "recording.m4a" : "recording.webm",
+          session,
+          version,
         );
       };
       r.start();
@@ -555,11 +677,14 @@ function App() {
         60000,
       );
     } catch {
+      cancelRecording();
       setError(
         lang === "hi"
           ? "माइक नहीं खुला। ब्राउज़र में माइक की अनुमति दीजिए। आवाज़ की फ़ाइल भी चुन सकते हैं, या भरोसेमंद सहायक ले सकते हैं।"
           : "Microphone permission is unavailable. Allow it in the browser, upload audio, or ask a trusted helper.",
       );
+    } finally {
+      if (version === captureVersion.current) setBusy(false);
     }
   }
   function start() {
@@ -609,17 +734,22 @@ function App() {
     });
     setUploadNote("");
   }
-  const statusLabel = hi
-    ? health.status === "ready"
-      ? "आवाज़ समझने के लिए तैयार"
-      : health.status === "loading"
-        ? "आवाज़ का मॉडल तैयार हो रहा है…"
-        : "आवाज़ सेवा से जुड़ रहे हैं…"
-    : health.status === "ready"
-      ? "Ready to listen"
-      : health.status === "loading"
-        ? "Preparing the speech model…"
-        : "Connecting to speech service…";
+  const statusLabel =
+    speechMode === "browser"
+      ? hi
+        ? "ब्राउज़र से तेज़ आवाज़ पहचान · इंटरनेट ज़रूरी"
+        : "Browser speech recognition · internet required"
+      : hi
+        ? health.status === "ready"
+          ? "आवाज़ समझने के लिए तैयार"
+          : health.status === "loading"
+            ? "आवाज़ का मॉडल तैयार हो रहा है…"
+            : "आवाज़ सेवा से जुड़ रहे हैं…"
+        : health.status === "ready"
+          ? "Ready to listen"
+          : health.status === "loading"
+            ? "Preparing the speech model…"
+            : "Connecting to speech service…";
   const completed = fields.filter((f) => c.facts[f].status !== "draft").length;
   const voiceLabel =
     prefs.provider === "elevenlabs"
@@ -657,8 +787,8 @@ function App() {
         ? "Sarvam"
         : "Microsoft";
   const explanation = hi
-    ? `मैं साथी हूँ, आपका ए आई सहायक। पहले अपने काम की बात बताइए। फिर हम नाम, दिन और पैसे साथ में जाँचेंगे। आवाज़ इसी सर्वर पर समझी जाती है। रिकॉर्डिंग इस ब्राउज़र में रहती है। ${prefs.provider === "local" ? "जवाब इसी सर्वर की साधारण आवाज़ में पढ़ा जाता है।" : `चुनी हुई ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${cloudProvider} को जाता है। साधारण आवाज़ चुनकर इसे रोक सकते हैं।`} किसी ठेकेदार या विभाग को अपने आप कुछ नहीं भेजेंगे। आप कभी भी रुक सकते हैं।`
-    : `I am Saathi, an AI assistant. Tell me about the work. We will check names, days and payments together. Audio is processed on this server and recordings stay in this browser. ${prefs.provider === "local" ? "Replies use basic speech on this server." : `The selected online speech sends reply text to ${cloudProvider}. Choose basic speech to avoid that service.`} Nothing is automatically sent to an employer or department. You can stop at any time.`;
+    ? `मैं साथी हूँ, आपका ए आई सहायक। पहले अपने काम की बात बताइए। फिर हम नाम, दिन और पैसे साथ में जाँचेंगे। ${speechMode === "browser" ? "तेज़ आवाज़ पहचान के लिए रिकॉर्डिंग Chrome की Google सेवा को जाएगी। वह न चले तो इसी सर्वर पर समझने की कोशिश होगी। चाहें तो केवल सर्वर वाली पहचान चुन सकते हैं।" : "आवाज़ इसी सर्वर पर समझी जाती है।"} रिकॉर्डिंग इस ब्राउज़र में रहती है। ${prefs.provider === "local" ? "जवाब इसी सर्वर की साधारण आवाज़ में पढ़ा जाता है।" : `चुनी हुई ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${cloudProvider} को जाता है। साधारण आवाज़ चुनकर इसे रोक सकते हैं।`} किसी ठेकेदार या विभाग को अपने आप कुछ नहीं भेजेंगे। आप कभी भी रुक सकते हैं।`
+    : `I am Saathi, an AI assistant. Tell me about the work. We will check names, days and payments together. ${speechMode === "browser" ? "Fast recognition sends audio to Google through Chrome. If it fails, this server retries the recording. You can choose server-only recognition." : "Audio is processed on this server."} Recordings stay in this browser. ${prefs.provider === "local" ? "Replies use basic speech on this server." : `The selected online speech sends reply text to ${cloudProvider}. Choose basic speech to avoid that service.`} Nothing is automatically sent to an employer or department. You can stop at any time.`;
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -687,6 +817,7 @@ function App() {
           <span className="prototype">TEST PROTOTYPE</span>
           <button
             className="nav"
+            disabled={busy || recording}
             aria-label={hi ? "भाषा और आवाज़" : "Language and voice"}
             onClick={() => {
               stopSpeaking();
@@ -699,6 +830,7 @@ function App() {
           <button
             className={"nav " + (screen === "caseworker" ? "active" : "")}
             aria-label={hi ? "केसवर्कर" : "Caseworker"}
+            disabled={busy || recording}
             onClick={() => {
               stopSpeaking();
               setScreen("caseworker");
@@ -714,7 +846,7 @@ function App() {
           className={"status-dot " + (health.status === "ready" ? "ready" : "")}
         />
         <span>
-          {health.status === "error"
+          {speechMode === "local" && health.status === "error"
             ? hi
               ? "आवाज़ सेवा अभी तैयार नहीं है"
               : "Speech needs attention"
@@ -733,7 +865,7 @@ function App() {
           </button>
         )}
       </div>
-      {health.error && (
+      {speechMode === "local" && health.error && (
         <div className="service-error" role="status">
           {health.error} First launch needs internet to download the speech
           model.
@@ -864,6 +996,7 @@ function App() {
             </p>
             <button
               className="voice-picker"
+              disabled={busy || recording}
               onClick={() => setVoiceSettingsOpen(true)}
             >
               <Headphones size={21} />
@@ -897,8 +1030,17 @@ function App() {
               />
               <span>
                 {hi
-                  ? "मेरी आवाज़ यहाँ समझी जाए और रिकॉर्डिंग इस ब्राउज़र में रहे, इसकी सहमति है।"
-                  : "I agree to process my voice on this server and keep my draft and recordings in this browser."}
+                  ? "नीचे बताए तरीके से मेरी आवाज़ समझी जाए और रिकॉर्डिंग इस ब्राउज़र में रहे, इसकी सहमति है।"
+                  : "I agree to the speech processing below and to keeping my draft and recordings in this browser."}
+                <small>
+                  {speechMode === "browser"
+                    ? hi
+                      ? "आवाज़ पहचानने के लिए रिकॉर्डिंग Google को जाएगी। न चले तो इसी सर्वर पर कोशिश होगी।"
+                      : "Recognition sends audio to Google. If it fails, this server retries the recording."
+                    : hi
+                      ? "रिकॉर्डिंग इसी सर्वर पर समझी जाएगी। बाहर की ASR सेवा को नहीं भेजेंगे।"
+                      : "Audio is recognised on this server, without an external ASR service."}
+                </small>
                 <small>
                   {prefs.provider === "local"
                     ? hi
@@ -1181,6 +1323,7 @@ function App() {
                         setVoiceSettingsOpen(true);
                       }}
                       aria-label="Change voice"
+                      disabled={busy || recording}
                     >
                       <Settings2 size={20} />
                     </button>
@@ -1254,6 +1397,7 @@ function App() {
                   <div className="reply-controls">
                     <button
                       className="listen-link"
+                      disabled={busy || recording}
                       onClick={() =>
                         speaking || voiceLoading
                           ? stopSpeaking()
@@ -1294,6 +1438,11 @@ function App() {
                   {voiceNotice && (
                     <p className="voice-notice" role="status">
                       {voiceNotice}
+                    </p>
+                  )}
+                  {recognitionNotice && (
+                    <p className="voice-notice" role="status">
+                      {recognitionNotice}
                     </p>
                   )}
                   <div className={"mic-area " + (recording ? "recording" : "")}>
@@ -1357,6 +1506,7 @@ function App() {
                     {pending ? (
                       <>
                         <button
+                          disabled={busy || recording}
                           className="confirm-answer"
                           onClick={() =>
                             receive(hi ? "हाँ सही है" : "yes correct")
@@ -1366,6 +1516,7 @@ function App() {
                           {hi ? "हाँ, सही है" : "Yes, correct"}
                         </button>
                         <button
+                          disabled={busy || recording}
                           onClick={() => {
                             setPending(null);
                             say(
@@ -1381,6 +1532,7 @@ function App() {
                     ) : null}
                     {screen !== "review" && (
                       <button
+                        disabled={busy || recording}
                         onClick={() =>
                           step < 0
                             ? ask(0)
@@ -1401,6 +1553,7 @@ function App() {
                     <div className="approval-actions">
                       <button
                         className="secondary"
+                        disabled={busy || recording}
                         onClick={() => readSummary()}
                       >
                         <Volume2 size={19} />
@@ -1408,7 +1561,9 @@ function App() {
                       </button>
                       <button
                         className="primary"
-                        disabled={!canApprove(c) || approved(c)}
+                        disabled={
+                          !canApprove(c) || approved(c) || busy || recording
+                        }
                         onClick={() => receive("approve")}
                       >
                         <Check size={19} />
@@ -1452,9 +1607,14 @@ function App() {
                           <input
                             type="file"
                             accept="audio/*"
+                            disabled={recording || busy}
                             onChange={(e) => {
                               const f = e.target.files?.[0];
-                              if (f) void transcribe(f, f.name);
+                              if (f) {
+                                discardRecording.current = false;
+                                captureVersion.current++;
+                                void transcribe(f, f.name);
+                              }
                               e.target.value = "";
                             }}
                           />
@@ -1462,6 +1622,7 @@ function App() {
                         <form
                           onSubmit={(e) => {
                             e.preventDefault();
+                            if (busy || recording) return;
                             if (!consent) {
                               setScreen("home");
                               return;
@@ -1482,7 +1643,7 @@ function App() {
                           />
                           <button
                             type="submit"
-                            disabled={busy || !draft.trim()}
+                            disabled={busy || recording || !draft.trim()}
                           >
                             {hi ? "जवाब दें" : "Use answer"}
                           </button>
@@ -1518,6 +1679,7 @@ function App() {
                 {fields.map((f, i) => (
                   <button
                     key={f}
+                    disabled={busy || recording}
                     className={
                       "fact " +
                       (screen === "talk" && step === i ? "current" : "")
@@ -1603,7 +1765,7 @@ function App() {
               </div>
               <button
                 className="secondary full"
-                disabled={!consent}
+                disabled={!consent || busy || recording}
                 onClick={() => {
                   setScreen("review");
                   readSummary();
@@ -1614,7 +1776,7 @@ function App() {
               </button>
               <button
                 className="primary full"
-                disabled={!approved(c)}
+                disabled={!approved(c) || busy || recording}
                 onClick={() => void handleExport()}
               >
                 <Download size={19} />
@@ -1724,6 +1886,16 @@ function App() {
         }}
         onPreview={previewVoice}
         previewing={previewing}
+        speechMode={speechMode}
+        browserSpeechAvailable={browserAsrAvailable}
+        onSpeechModeChange={(mode) => {
+          cancelRecording();
+          stopSpeaking();
+          setSpeechMode(mode);
+          setRecognitionNotice("");
+          setConsent(false);
+          setScreen("home");
+        }}
         sarvamAvailable={sarvamAvailable}
         elevenLabsAvailable={elevenLabsAvailable}
         notice={voiceNotice}

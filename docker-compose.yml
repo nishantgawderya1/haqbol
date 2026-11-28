@@ -4,8 +4,9 @@ services:
     ports:
       - "7860:7860"
     environment:
-      WHISPER_MODEL: small
-      ASR_THREADS: "4"
+      WHISPER_MODEL: large-v3-turbo
+      WHISPER_REVISION: 0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf
+      ASR_THREADS: "6"
       SARVAM_API_KEY: "${SARVAM_API_KEY:-}"
       ELEVENLABS_API_KEY: "${ELEVENLABS_API_KEY:-}"
       ELEVENLABS_VOICE_ID: "${ELEVENLABS_VOICE_ID:-}"

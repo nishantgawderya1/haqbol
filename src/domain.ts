@@ -298,6 +298,24 @@ function hasUnsupportedNumericWords(t: string) {
         !numericFillers.has(w),
     );
 }
+// Non-numeric context and currency spellings heard in Hindi/Hinglish answers.
+// Never add fuzzy matches for number words (for example साथ must not become सात).
+for (const word of [
+  "रुपे",
+  "रूपे",
+  "रुपय",
+  "तय",
+  "तै",
+  "डेली",
+  "रेट",
+  "construction",
+  "site",
+  "साइट",
+  "कंस्ट्रक्शन",
+  "कन्स्ट्रक्शन",
+  "पर",
+])
+  numericFillers.add(word);
 export function normalize(t: string): string {
   return t
     .toLowerCase()
@@ -371,6 +389,11 @@ export function isYes(t: string) {
     normalize(t),
   );
 }
+export function isNo(t: string) {
+  return /^(no|no that is not correct|no that is wrong|not correct|nahi|नहीं|नही|नहीं यह सही नहीं है|नहीं यह सही नहीं|सही नहीं है|गलत है|नहीं मंजूर नहीं है|नहीं मंज़ूर नहीं है)$/i.test(
+    normalize(t),
+  );
+}
 export function isApproval(t: string) {
   if (t.includes("?")) return false;
   return /^(approve|i approve|approve this account|मंजूर है|मंज़ूर है|मंजूर|मंज़ूर|स्वीकार है)[.!।]?$/i.test(
@@ -395,6 +418,10 @@ export function parseAnswer(field: Field, text: string): Parsed {
   if (isUnknown(text)) return { value: null, unknown: true };
   if (["employer", "site", "period", "deduction"].includes(field))
     return { value: text.trim() };
+  // "One day" is a rate unit, not a second proposed wage. Only strip the unit
+  // when answering the daily-rate question; day-count answers keep their one.
+  if (field === "rate")
+    text = text.replace(/\b(?:one|1)\s+day\b|एक\s+दिन(?=\s|$)/gi, " ").trim();
   if (
     field === "rate" &&
     /month|monthly|contract|lump|महीन|ठेका|कुल काम|piece|overtime|घंटे/i.test(
@@ -444,6 +471,12 @@ export function parseAnswer(field: Field, text: string): Parsed {
         "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown.",
     };
   const ns = numbers(text);
+  if (/nahi|not|नहीं/i.test(text) && ns.length > 1 && new Set(ns).size === 1)
+    return {
+      value: null,
+      error:
+        "एक ही अंक सही और गलत दोनों सुनाई दिया। सिर्फ सही अंक फिर बोलिए। / The same number was both accepted and rejected. Please repeat only the correct number.",
+    };
   if (/\d\s+\d/.test(normalize(text)))
     return {
       value: null,
@@ -481,7 +514,25 @@ export function parseAnswer(field: Field, text: string): Parsed {
     };
   if (field === "paid") value = ns.reduce((a, b) => a + b, 0);
   else if (ns.length === 1) value = ns[0];
-  else if (/nahi|नहीं/i.test(text)) {
+  else if (
+    field === "days" &&
+    /\bi\s+(?:have\s+)?(?:worked|work)\b/i.test(text) &&
+    /\bnot\b/i.test(text)
+  ) {
+    const [before, after] = text.split(/\bnot\b/i);
+    const accepted = numbers(before),
+      rejected = numbers(after || "");
+    if (
+      accepted.length !== 1 ||
+      rejected.length !== 1 ||
+      text.split(/\bnot\b/i).length !== 2
+    )
+      return {
+        value: null,
+        error: "सिर्फ सही दिन बताइए। / Say only the correct number of days.",
+      };
+    value = accepted[0];
+  } else if (/nahi|नहीं/i.test(text)) {
     const after = text.split(/nahi|नहीं/i).pop() || "";
     const corrected = numbers(after);
     if (corrected.length === 1) value = corrected[0];

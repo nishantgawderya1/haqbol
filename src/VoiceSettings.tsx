@@ -18,6 +18,9 @@ export function VoiceSettings({
   sarvamAvailable,
   elevenLabsAvailable,
   notice,
+  speechMode,
+  onSpeechModeChange,
+  browserSpeechAvailable,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,6 +33,9 @@ export function VoiceSettings({
   sarvamAvailable: boolean;
   elevenLabsAvailable: boolean;
   notice: string;
+  speechMode: "browser" | "local";
+  onSpeechModeChange: (mode: "browser" | "local") => void;
+  browserSpeechAvailable: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -79,6 +85,57 @@ export function VoiceSettings({
           English · India
         </button>
       </div>
+      {
+        <>
+          <label className="setting-label">
+            {hi ? "आपकी बात समझने का तरीका" : "Speech recognition"}
+          </label>
+          <div className="mode-choices">
+            <button
+              className={speechMode === "browser" ? "chosen" : ""}
+              disabled={!browserSpeechAvailable}
+              aria-pressed={speechMode === "browser"}
+              onClick={() => onSpeechModeChange("browser")}
+            >
+              <Wifi size={20} />
+              <span>
+                <strong>
+                  {hi ? "तेज़ पहचान · Chrome" : "Fast recognition · Chrome"}
+                </strong>
+                <small>
+                  {hi
+                    ? "आवाज़ Google को जाएगी · इंटरनेट ज़रूरी"
+                    : "Sends audio to Google · needs internet"}
+                </small>
+              </span>
+              {speechMode === "browser" && <Check size={18} />}
+            </button>
+            <button
+              className={speechMode === "local" ? "chosen" : ""}
+              aria-pressed={speechMode === "local"}
+              onClick={() => onSpeechModeChange("local")}
+            >
+              <ShieldCheck size={20} />
+              <span>
+                <strong>
+                  {hi ? "इसी सर्वर पर पहचान" : "Recognise on this server"}
+                </strong>
+                <small>
+                  {hi
+                    ? "धीमा हो सकता है · बाहर की ASR सेवा नहीं"
+                    : "May be slower · no external ASR service"}
+                </small>
+              </span>
+              {speechMode === "local" && <Check size={18} />}
+            </button>
+          </div>
+          <p className="voice-disclosure">
+            {hi
+              ? "ब्राउज़र की पहचान न चले तो रिकॉर्डिंग इसी सर्वर पर समझने की कोशिश होगी। अपलोड की गई आवाज़ की फ़ाइल हमेशा सर्वर पर समझी जाती है।"
+              : "If browser recognition fails, the recording is retried on this server. Uploaded audio files always use server recognition."}
+          </p>
+        </>
+      }
       {prefs.provider !== "elevenlabs" && (
         <>
           <label className="setting-label">

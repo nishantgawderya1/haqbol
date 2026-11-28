@@ -13,8 +13,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Literal
 from backend.voice_service import options as voice_options, synthesize, VoiceConsentRequired, VoiceUnavailable
+from backend.transcript_quality import checked_text
 
-state = {"status": "loading", "error": None, "model": os.getenv("WHISPER_MODEL", "small")}
+state = {"status": "loading", "error": None, "model": os.getenv("WHISPER_MODEL", "large-v3-turbo")}
 model = None
 lock = threading.Lock()
 
@@ -25,7 +26,8 @@ def load_model():
         from faster_whisper import WhisperModel
         model = WhisperModel(state["model"], device="cpu", compute_type="int8",
                              download_root=os.getenv("MODEL_DIR", "/models"),
-                             cpu_threads=int(os.getenv("ASR_THREADS", "4")))
+                             cpu_threads=int(os.getenv("ASR_THREADS", "6")),
+                             revision=os.getenv("WHISPER_REVISION") or None)
         state.update(status="ready", error=None)
     except Exception as exc:
         state.update(status="error", error=f"{type(exc).__name__}: public model could not load. Check internet or cached model files.")
@@ -54,15 +56,20 @@ def retry():
 
 
 def transcribe(path, language):
+    from faster_whisper.audio import decode_audio
     started = time.monotonic()
+    audio = decode_audio(path, sampling_rate=16000)
+    if len(audio) > 65 * 16000:
+        raise HTTPException(422, "Please split your account into recordings under 60 seconds.")
     with lock:
-        segments, info = model.transcribe(path, language=language, beam_size=3, temperature=0.0, vad_filter=True,
+        segments, info = model.transcribe(audio, language=language, beam_size=3, temperature=0.0, vad_filter=True,
                                           condition_on_previous_text=False,
                                           hallucination_silence_threshold=2)
         rows = list(segments)
-    text = " ".join(s.text.strip() for s in rows if s.no_speech_prob < 0.65 and s.avg_logprob > -1.0 and s.compression_ratio < 2.4).strip()
+    text = checked_text([{"text": s.text, "no_speech": s.no_speech_prob, "logprob": s.avg_logprob} for s in rows])
     return {"text": text, "language": info.language, "duration": info.duration,
             "elapsed": round(time.monotonic() - started, 2),
+            "model": state["model"],
             "segments": [{"start": s.start, "end": s.end, "text": s.text,
                           "no_speech_probability": s.no_speech_prob} for s in rows]}
 
