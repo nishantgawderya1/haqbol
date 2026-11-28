@@ -81,6 +81,7 @@ function App() {
     persona: "warm",
   });
   const [sarvamAvailable, setSarvamAvailable] = useState(false);
+  const [elevenLabsAvailable, setElevenLabsAvailable] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState("");
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState("");
@@ -105,13 +106,22 @@ function App() {
     fetch("/api/voices")
       .then((r) => r.json())
       .then((v) => {
-        if (alive)
+        if (alive) {
           setSarvamAvailable(
             v.providers.some(
               (p: { id: string; available: boolean }) =>
                 p.id === "sarvam" && p.available,
             ),
           );
+          setElevenLabsAvailable(
+            v.providers.some(
+              (p: { id: string; available: boolean }) =>
+                p.id === "elevenlabs" && p.available,
+            ),
+          );
+          if (v.default_provider === "elevenlabs")
+            setPrefs({ provider: "elevenlabs", persona: "warm" });
+        }
       })
       .catch(() => {});
     return () => {
@@ -612,19 +622,23 @@ function App() {
         : "Connecting to speech service…";
   const completed = fields.filter((f) => c.facts[f].status !== "draft").length;
   const voiceLabel =
-    prefs.provider === "sarvam"
-      ? "Sarvam · Indian persona"
-      : prefs.provider === "local"
-        ? hi
-          ? "साधारण आवाज़"
-          : "Basic voice"
-        : hi
-          ? prefs.persona === "warm"
-            ? "स्वरा · नरम स्वर"
-            : "मधुर · शांत स्वर"
-          : prefs.persona === "warm"
-            ? "Neerja · warm voice"
-            : "Prabhat · steady voice";
+    prefs.provider === "elevenlabs"
+      ? hi
+        ? "ElevenLabs · हिन्दी आवाज़"
+        : "ElevenLabs · Indian voice"
+      : prefs.provider === "sarvam"
+        ? "Sarvam · Indian persona"
+        : prefs.provider === "local"
+          ? hi
+            ? "साधारण आवाज़"
+            : "Basic voice"
+          : hi
+            ? prefs.persona === "warm"
+              ? "स्वरा · नरम स्वर"
+              : "मधुर · शांत स्वर"
+            : prefs.persona === "warm"
+              ? "Neerja · warm voice"
+              : "Prabhat · steady voice";
   function editField(f: Field) {
     stopSpeaking();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -636,9 +650,15 @@ function App() {
     setPending(null);
     say(hi ? questions[f] : englishQuestions[f]);
   }
+  const cloudProvider =
+    prefs.provider === "elevenlabs"
+      ? "ElevenLabs"
+      : prefs.provider === "sarvam"
+        ? "Sarvam"
+        : "Microsoft";
   const explanation = hi
-    ? "मैं साथी हूँ, आपका ए आई सहायक। पहले अपने काम की बात बताइए। फिर हम नाम, दिन और पैसे साथ में जाँचेंगे। आवाज़ इसी सर्वर पर समझी जाती है। रिकॉर्डिंग इस ब्राउज़र में रहती है। ऑनलाइन आवाज़ चुनने पर जवाब का टेक्स्ट Microsoft को जाता है। साधारण आवाज़ चुनकर इसे रोक सकते हैं। किसी ठेकेदार या विभाग को अपने आप कुछ नहीं भेजेंगे। आप कभी भी रुक सकते हैं।"
-    : "I am Saathi, an AI assistant. Tell me about the work. We will check names, days and payments together. Audio is processed on this server and recordings stay in this browser. Online speech sends reply text to Microsoft. Choose basic speech to avoid that service. Nothing is automatically sent to an employer or department. You can stop at any time.";
+    ? `मैं साथी हूँ, आपका ए आई सहायक। पहले अपने काम की बात बताइए। फिर हम नाम, दिन और पैसे साथ में जाँचेंगे। आवाज़ इसी सर्वर पर समझी जाती है। रिकॉर्डिंग इस ब्राउज़र में रहती है। ${prefs.provider === "local" ? "जवाब इसी सर्वर की साधारण आवाज़ में पढ़ा जाता है।" : `चुनी हुई ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${cloudProvider} को जाता है। साधारण आवाज़ चुनकर इसे रोक सकते हैं।`} किसी ठेकेदार या विभाग को अपने आप कुछ नहीं भेजेंगे। आप कभी भी रुक सकते हैं।`
+    : `I am Saathi, an AI assistant. Tell me about the work. We will check names, days and payments together. Audio is processed on this server and recordings stay in this browser. ${prefs.provider === "local" ? "Replies use basic speech on this server." : `The selected online speech sends reply text to ${cloudProvider}. Choose basic speech to avoid that service.`} Nothing is automatically sent to an employer or department. You can stop at any time.`;
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -854,9 +874,14 @@ function App() {
                     ? hi
                       ? "लोकल · बाहर की वॉइस सेवा नहीं"
                       : "Local · no external voice service"
-                    : hi
-                      ? "ऑनलाइन टेस्ट आवाज़ · मुफ़्त"
-                      : "Online test voice · free"}
+                    : prefs.provider === "elevenlabs" ||
+                        prefs.provider === "sarvam"
+                      ? hi
+                        ? "ऑनलाइन · अकाउंट के क्रेडिट"
+                        : "Online · uses account credits"
+                      : hi
+                        ? "ऑनलाइन टेस्ट आवाज़ · मुफ़्त"
+                        : "Online test voice · free"}
                 </small>
               </span>
               <Settings2 size={18} />
@@ -880,8 +905,8 @@ function App() {
                       ? "इस मोड में जवाब बाहर की वॉइस सेवा को नहीं जाएगा।"
                       : "Replies stay on the local speech service."
                     : hi
-                      ? `ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${prefs.provider === "sarvam" ? "Sarvam" : "Microsoft"} को जाएगा।`
-                      : `Online speech sends reply text to ${prefs.provider === "sarvam" ? "Sarvam" : "Microsoft"}.`}
+                      ? `ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${cloudProvider} को जाएगा।`
+                      : `Online speech sends reply text to ${cloudProvider}.`}
                 </small>
               </span>
             </label>
@@ -1257,9 +1282,13 @@ function App() {
                           ? hi
                             ? "लोकल आवाज़"
                             : "Local speech"
-                          : hi
-                            ? "ऑनलाइन टेस्ट आवाज़"
-                            : "Online test voice"}
+                          : prefs.provider === "elevenlabs"
+                            ? "ElevenLabs"
+                            : prefs.provider === "sarvam"
+                              ? "Sarvam"
+                              : hi
+                                ? "ऑनलाइन टेस्ट आवाज़"
+                                : "Online test voice"}
                     </span>
                   </div>
                   {voiceNotice && (
@@ -1696,6 +1725,7 @@ function App() {
         onPreview={previewVoice}
         previewing={previewing}
         sarvamAvailable={sarvamAvailable}
+        elevenLabsAvailable={elevenLabsAvailable}
         notice={voiceNotice}
       />
     </div>

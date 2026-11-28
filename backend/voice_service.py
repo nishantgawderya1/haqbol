@@ -9,8 +9,9 @@ import urllib.error
 import urllib.request
 import wave
 from typing import Literal
+from backend import elevenlabs_voice
 
-Provider = Literal["local", "edge", "sarvam"]
+Provider = Literal["local", "edge", "sarvam", "elevenlabs"]
 Persona = Literal["warm", "steady"]
 EDGE_VOICES = {
     ("hi", "warm"): "hi-IN-SwaraNeural",
@@ -35,13 +36,16 @@ class VoiceConsentRequired(Exception):
 
 
 def options():
-    return {"providers": [
+    return {"default_provider": "elevenlabs" if os.getenv("VOICE_PROVIDER") == "elevenlabs" and elevenlabs_voice.configured() else "edge", "providers": [
+        {"id": "elevenlabs", "available": elevenlabs_voice.configured(), "cloud": True,
+         "label": "ElevenLabs Hindi / Indian voice", "test_only": False,
+         "note": "Optional server key. Uses account allowance; reply text goes to ElevenLabs. Account voice access must be checked."},
         {"id": "edge", "available": True, "cloud": True,
          "label": "Natural online voice", "test_only": True,
          "note": "Keyless third-party Edge client. Internet required; reply text goes to Microsoft. No production SLA."},
         {"id": "local", "available": True, "cloud": False,
          "label": "Basic local voice", "test_only": False,
-         "note": "Installed device voice or server eSpeak NG. Robotic, but no external speech service."},
+         "note": "eSpeak NG on this server. Robotic, but no external speech service."},
         {"id": "sarvam", "available": bool(os.getenv("SARVAM_API_KEY")), "cloud": True,
          "label": "Sarvam Indian persona", "test_only": False,
          "note": "Optional server-side key and provider credits required. Never selected automatically."},
@@ -124,6 +128,12 @@ async def synthesize(text: str, language: str, persona: Persona, provider: Provi
         return await asyncio.to_thread(generate_local, text, language), "audio/wav", "local"
     if provider == "sarvam":
         return await asyncio.to_thread(generate_sarvam, text, language, persona), "audio/wav", "sarvam"
+    if provider == "elevenlabs":
+        try:
+            result = await asyncio.to_thread(elevenlabs_voice.generate, text, language)
+            return result, "audio/mpeg", "elevenlabs"
+        except elevenlabs_voice.ElevenLabsUnavailable as error:
+            raise VoiceUnavailable(str(error)) from None
     try:
         audio = await asyncio.wait_for(generate_edge(text, language, persona), timeout=18)
         return audio, "audio/mpeg", "edge"

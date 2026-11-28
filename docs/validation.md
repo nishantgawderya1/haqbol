@@ -2,6 +2,16 @@
 
 Observed 28 November 2026 on Windows with Docker Desktop Linux containers. These checks verify a prototype, not readiness for real legal casework.
 
+## Hindi wording and ElevenLabs integration
+
+The app now includes an optional ElevenLabs Multilingual v2 adapter with a server-side key and account Hindi/Indian voice discovery. The API request format, private errors, consent gate, explicit provider selection, voice choice, audio validation and absence of cross-cloud fallback have automated checks. The public account-check script refuses to generate a sample without sufficient existing allowance and confirmed disabled metered overages. No account settings are changed.
+
+Hindi confirmations now use complete conversational sentences. Numeric days and amounts in generated read-backs use a deterministic Hindi integer conversion, including the 22 × ₹700 − ₹8,000 example. Stored facts and arithmetic remain numeric and unchanged. Unit checks cover the ₹15,400 gross and ₹7,400 balance, unknown versus zero, large Indian place values and negative balances.
+
+The Docker build passed. Browser review showed the new provider option disabled when no key is configured, and the expanded Hindi read-back matched the unchanged ₹7,400 account. No console errors were observed. Live HTTP requests to the unconfigured ElevenLabs mode returned 403 without cloud consent and 503 with consent; no external ElevenLabs speech was generated.
+
+At this check the private key was not yet supplied. Native voice availability, live ElevenLabs sound quality and latency remain untested. The currently working speech mode is still Edge. Do not present the provider contract tests as a successful live ElevenLabs demonstration.
+
 ## Interface and free voice refresh
 
 The refreshed application was rebuilt with Docker Compose without a `.env` file. The speech model cache loaded successfully and the main service reported ready. Eight domain test groups and six provider-boundary tests passed. The frontend production build passed.

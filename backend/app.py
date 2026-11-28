@@ -1,4 +1,4 @@
-"""Keyless, local speech service. No worker recordings are retained by the server."""
+"""Local recognition with optional reply voices. This server does not retain worker recordings."""
 import asyncio
 import os
 import tempfile
@@ -102,7 +102,7 @@ async def speech(file: UploadFile = File(...), language: str = Form("hi")):
 class SpeechText(BaseModel):
     text: str
     language: Literal["hi", "en"] = "hi"
-    provider: Literal["local", "edge", "sarvam"] = "local"
+    provider: Literal["local", "edge", "sarvam", "elevenlabs"] = "local"
     persona: Literal["warm", "steady"] = "warm"
     cloud_consent: bool = False
 

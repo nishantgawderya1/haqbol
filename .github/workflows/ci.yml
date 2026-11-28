@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m py_compile backend/app.py backend/voice_service.py scripts/check_speech.py
+      - run: python -m py_compile backend/app.py backend/voice_service.py backend/elevenlabs_voice.py scripts/check_speech.py scripts/check_elevenlabs.py
       - run: python -m unittest discover -s tests -p "test_*.py"

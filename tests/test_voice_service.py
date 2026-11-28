@@ -7,12 +7,25 @@ from backend import voice_service as voice
 
 class VoiceBoundaryTests(unittest.IsolatedAsyncioTestCase):
     async def test_cloud_consent_precedes_any_provider_call(self):
-        with patch.object(voice, "generate_edge", new_callable=AsyncMock) as edge, patch.object(voice, "generate_sarvam") as sarvam:
-            for provider in ("edge", "sarvam"):
+        with patch.object(voice, "generate_edge", new_callable=AsyncMock) as edge, patch.object(voice, "generate_sarvam") as sarvam, patch.object(voice.elevenlabs_voice, "generate") as eleven:
+            for provider in ("edge", "sarvam", "elevenlabs"):
                 with self.assertRaises(voice.VoiceConsentRequired):
                     await voice.synthesize("private account", "hi", "warm", provider, False)
             edge.assert_not_called()
             sarvam.assert_not_called()
+            eleven.assert_not_called()
+
+    async def test_elevenlabs_audio_is_identified_without_another_cloud_call(self):
+        with patch.object(voice.elevenlabs_voice, "generate", return_value=b"mp3") as eleven, patch.object(voice,"generate_edge",new_callable=AsyncMock) as edge:
+            self.assertEqual(await voice.synthesize("हिन्दी", "hi", "warm", "elevenlabs", True), (b"mp3", "audio/mpeg", "elevenlabs"))
+            eleven.assert_called_once_with("हिन्दी", "hi")
+            edge.assert_not_called()
+
+    async def test_elevenlabs_failure_is_retryable_and_does_not_switch_cloud(self):
+        with patch.object(voice.elevenlabs_voice,"generate",side_effect=voice.elevenlabs_voice.ElevenLabsUnavailable("No remaining allowance")), patch.object(voice,"generate_edge",new_callable=AsyncMock) as edge:
+            with self.assertRaises(voice.VoiceUnavailable):
+                await voice.synthesize("हिन्दी", "hi", "warm", "elevenlabs", True)
+            edge.assert_not_called()
 
     async def test_local_voice_does_not_require_cloud_consent(self):
         with patch.object(voice, "generate_local", return_value=b"RIFF-test"):

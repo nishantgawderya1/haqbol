@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Check, Headphones, ShieldCheck, Volume2, Wifi, X } from "lucide-react";
-export type VoiceProvider = "edge" | "local" | "sarvam";
+export type VoiceProvider = "edge" | "local" | "sarvam" | "elevenlabs";
 export type VoicePersona = "warm" | "steady";
 export type VoicePreferences = {
   provider: VoiceProvider;
@@ -16,6 +16,7 @@ export function VoiceSettings({
   onPreview,
   previewing,
   sarvamAvailable,
+  elevenLabsAvailable,
   notice,
 }: {
   open: boolean;
@@ -27,6 +28,7 @@ export function VoiceSettings({
   onPreview: () => void;
   previewing: boolean;
   sarvamAvailable: boolean;
+  elevenLabsAvailable: boolean;
   notice: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -77,49 +79,84 @@ export function VoiceSettings({
           English · India
         </button>
       </div>
-      <label className="setting-label">
-        {hi ? "आवाज़ का अंदाज़" : "Voice style"}
-      </label>
-      <div className="persona-choices">
-        {(["warm", "steady"] as const).map((p) => (
-          <button
-            key={p}
-            className={
-              "persona-choice " + (prefs.persona === p ? "chosen" : "")
-            }
-            disabled={prefs.provider === "local"}
-            aria-pressed={prefs.persona === p}
-            onClick={() => onChange({ ...prefs, persona: p })}
-          >
-            <span className={"persona-avatar " + p}>
-              {p === "warm" ? "स" : "ह"}
-            </span>
-            <strong>
-              {p === "warm"
-                ? hi
-                  ? "सहज और नरम"
-                  : "Warm & gentle"
-                : hi
-                  ? "शांत और सहज"
-                  : "Calm & steady"}
-            </strong>
-            <small>
-              {p === "warm"
-                ? hi
-                  ? "महिला स्वर · स्वरा"
-                  : "Female voice · Neerja"
-                : hi
-                  ? "पुरुष स्वर · मधुर"
-                  : "Male voice · Prabhat"}
-            </small>
-            {prefs.persona === p && <Check size={17} />}
-          </button>
-        ))}
-      </div>
+      {prefs.provider !== "elevenlabs" && (
+        <>
+          <label className="setting-label">
+            {hi ? "आवाज़ का अंदाज़" : "Voice style"}
+          </label>
+          <div className="persona-choices">
+            {(["warm", "steady"] as const).map((p) => (
+              <button
+                key={p}
+                className={
+                  "persona-choice " + (prefs.persona === p ? "chosen" : "")
+                }
+                disabled={prefs.provider === "local"}
+                aria-pressed={prefs.persona === p}
+                onClick={() => onChange({ ...prefs, persona: p })}
+              >
+                <span className={"persona-avatar " + p}>
+                  {p === "warm" ? "स" : "ह"}
+                </span>
+                <strong>
+                  {p === "warm"
+                    ? hi
+                      ? "सहज और नरम"
+                      : "Warm & gentle"
+                    : hi
+                      ? "शांत और सहज"
+                      : "Calm & steady"}
+                </strong>
+                <small>
+                  {p === "warm"
+                    ? hi
+                      ? "महिला स्वर · स्वरा"
+                      : "Female voice · Neerja"
+                    : hi
+                      ? "पुरुष स्वर · मधुर"
+                      : "Male voice · Prabhat"}
+                </small>
+                {prefs.persona === p && <Check size={17} />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {prefs.provider === "elevenlabs" && (
+        <p className="voice-disclosure">
+          {hi
+            ? "आपके अकाउंट की हिन्दी / भारतीय आवाज़। बोलने की गति थोड़ी धीमी रखी है, ताकि दिन और पैसे साफ़ सुनाई दें।"
+            : "Uses your account’s Hindi / Indian voice, with slightly slower delivery for days and amounts."}
+        </p>
+      )}
       <label className="setting-label">
         {hi ? "आवाज़ कैसे चले" : "Speech mode"}
       </label>
       <div className="mode-choices">
+        <button
+          className={prefs.provider === "elevenlabs" ? "chosen" : ""}
+          disabled={!elevenLabsAvailable}
+          onClick={() => onChange({ ...prefs, provider: "elevenlabs" })}
+          aria-pressed={prefs.provider === "elevenlabs"}
+        >
+          <Volume2 size={20} />
+          <span>
+            <strong>
+              ElevenLabs ·{" "}
+              {hi ? "हिन्दी / भारतीय आवाज़" : "Hindi / Indian voice"}
+            </strong>
+            <small>
+              {elevenLabsAvailable
+                ? hi
+                  ? "अकाउंट के क्रेडिट इस्तेमाल होंगे"
+                  : "Uses the configured account’s credits"
+                : hi
+                  ? "इस डेमो में अभी उपलब्ध नहीं"
+                  : "Not configured for this demo yet"}
+            </small>
+          </span>
+          {prefs.provider === "elevenlabs" && <Check size={18} />}
+        </button>
         <button
           className={prefs.provider === "edge" ? "chosen" : ""}
           onClick={() => onChange({ ...prefs, provider: "edge" })}
@@ -176,13 +213,17 @@ export function VoiceSettings({
           ? hi
             ? "इस मोड में जवाब डिवाइस या इसी सर्वर की आवाज़ में पढ़ा जाता है।"
             : "Replies use a local device voice or this server."
-          : prefs.provider === "edge"
+          : prefs.provider === "elevenlabs"
             ? hi
-              ? "ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट Microsoft को भेजा जाता है। यह टेस्ट सेवा है; इंटरनेट ज़रूरी है।"
-              : "Online speech sends reply text to Microsoft. This is a test service and needs internet."
-            : hi
-              ? "इस आवाज़ के लिए जवाब का टेक्स्ट Sarvam को भेजा जाएगा।"
-              : "Reply text is sent to Sarvam using the configured account."}
+              ? "इस आवाज़ के लिए जवाब का टेक्स्ट ElevenLabs को भेजा जाएगा। अकाउंट की गोपनीयता और रखने की सेटिंग लागू होगी।"
+              : "Reply text is sent to ElevenLabs. The account’s provider retention settings apply."
+            : prefs.provider === "edge"
+              ? hi
+                ? "ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट Microsoft को भेजा जाता है। यह टेस्ट सेवा है; इंटरनेट ज़रूरी है।"
+                : "Online speech sends reply text to Microsoft. This is a test service and needs internet."
+              : hi
+                ? "इस आवाज़ के लिए जवाब का टेक्स्ट Sarvam को भेजा जाएगा।"
+                : "Reply text is sent to Sarvam using the configured account."}
       </p>
       {notice && (
         <p className="voice-notice" role="status">
@@ -211,9 +252,10 @@ export function VoiceSettings({
         <p>
           The free mode uses the third-party edge-tts client for Microsoft's
           Edge online service. It is not the supported Azure Speech API and has
-          no promised availability. Basic speech remains available. Sarvam is
-          optional and needs a server key; free testing never selects it
-          automatically.
+          no promised availability. Basic speech remains available. ElevenLabs
+          and Sarvam are optional and need server keys and account allowance.
+          The selected provider is always shown; failure falls back to local
+          speech, never another cloud provider.
         </p>
       </details>
     </dialog>
