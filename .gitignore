@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.venv/
+__pycache__/
+*.pyc
+test-results/
+models/
+*.zip
+*.tsbuildinfo
+.DS_Store

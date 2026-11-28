@@ -1,0 +1,96 @@
+# HaqBol
+
+**A spoken wage account. A record someone can check.**
+
+HaqBol is a Build for Bharat prototype for a migrant construction worker preparing to seek help with unpaid wages. The worker can speak, answer one short question at a time, hear a read-back, correct a detail, approve the account and download a case pack. A human caseworker decides the next step.
+
+## Run it in one command
+
+Install Docker Desktop (Linux containers) or Docker Engine with Compose. From this repository:
+
+```sh
+docker compose up --build
+```
+
+Open **http://127.0.0.1:7860**. The published port serves the application’s main screen.
+
+**No API key, account, `.env` file or paid service is required.** The interface starts while the public multilingual Whisper model downloads in the background. Watch the speech status at the top of the screen. First startup needs internet for Docker images, Python/npm packages and model weights. The model cache survives container recreation in the `speech-models` volume. Subsequent speech processing runs on the Docker host once its assets are cached.
+
+Use a modern browser. Microphone access needs permission and a secure context. Loopback addresses (`127.0.0.1` or `localhost`) qualify; ordinary HTTP on a LAN address generally does not. On Windows, if `localhost` refuses the connection, use `127.0.0.1`.
+
+Choose Hindi/Hinglish or English before starting. This supplies a language hint for short recordings. Regional accents and code-switching still need user testing. A maximum 60-second recording keeps CPU processing bounded; use shorter answers if recognition struggles.
+
+The default multilingual `small` model downloads about 0.5 GB. A 4 GB Docker memory allocation is a practical starting point, not a measured minimum. Hindi/Hinglish recognition is experimental; the synthetic Hindi stress tests were not reliable. Keep read-back and correction in the flow. The optional lower-resource `base` model can be selected by editing Compose, with an accuracy trade-off that needs fresh testing.
+
+## Try a fictional account
+
+Select **This account uses fictional test data** while evaluating. [Synthetic story audio](public/demo/fictional-story.webm) and a [22-day correction clip](public/demo/twenty-two-days.wav) are included for reproducible audio-upload checks; they do not auto-populate the case.
+
+1. Listen to the explanation and give consent. Start speaking, or use the optional audio-upload fallback.
+2. Describe the unpaid work in your own words. The story and original recording are retained in the browser. The prototype then gathers seven fields through follow-up questions rather than guessing everything from the story.
+3. Supply a contractor description, worksite/landmark and work period. Say “पता नहीं” or “I do not know” for an unknown date. A month or festival can be retained as free text without inventing an exact date.
+4. Say **“सात सौ रुपये” / “seven hundred rupees”** for the daily rate; confirm the read-back.
+5. Say **“बीस दिन” / “twenty days”**; confirm.
+6. Say **“पांच हजार और तीन हजार रुपये” / “five thousand and three thousand rupees”** received; confirm the ₹8,000 total. Give only payment amounts, without dates or a repeated total. Ambiguous totals, corrections or payment dates trigger a clarification.
+7. Describe a **₹1,000 disputed deduction**. It stays separate from the arithmetic, whether agreed or disputed.
+8. At review, say **“बाईस दिन” / “twenty two days”** to correct the days, then confirm the new read-back. The balance is unresolved while the change is unconfirmed, then becomes **22 × ₹700 − ₹8,000 = ₹7,400 before deductions**.
+9. Say **“सारांश सुनाओ” / “read summary”**, then **“मंज़ूर है” / “approve”** if it reflects your account. Say **“पैक बनाओ” / “download”** to save the ZIP. You can also use the equivalent large controls.
+
+At a confirmation, “हाँ / yes” must stand alone or be a short unambiguous affirmation. “हाँ लेकिन…” is not treated as agreement. “मंजूर नहीं / do not approve” does not approve. A new substantive statement, edit or added supporting file revokes approval. Read and approve the current revision again before exporting.
+
+## What the pack contains
+
+- `index.html` and `summary.txt`: worker-reported account, work-period description, capture chronology, indicative calculation and unanswered fields.
+- `case.json`: current facts, confirmation status, source-turn IDs and change history.
+- `audio/`: the actual original recordings available in this browser.
+- `documents/`: optional worker-supplied files. No OCR or independent verification is performed.
+- `media-manifest.json`: portable relative paths and availability of each expected source. Missing browser files cause an explicit incomplete-media warning in the pack and UI.
+
+Unzip the **whole** pack before opening `index.html`. Source links are relative files, not temporary browser `blob:` URLs. The chronology records when accounts were captured; it must not be mistaken for a verified timeline of employment. Supporting files remain separate from worker statements.
+
+Nothing is sent to a contractor, support organisation or government department. The worker chooses whether and where to share the downloaded files. The tool does not file a complaint, give a legal determination or guarantee recovery.
+
+## Voice, uncertainty and failure
+
+The browser records WebM/Opus (or the available MediaRecorder format). FastAPI passes it to faster-whisper on CPU using int8 inference. PyAV decodes the audio. The server uses temporary files and removes them after transcription; request access logging is disabled. It does not persist case records. This is a local prototype, not an audited production security system.
+
+A conservative TypeScript parser supports common Hindi/English integer phrases. It does not use an LLM. Unknown is distinct from zero. Unconfirmed figures cannot drive the balance. Decimal, approximate, ambiguous or non-daily arrangements remain unresolved for human review. Unsupported numeric wording prompts a short repeat rather than using a partially recognised number.
+
+Replies use an installed matching browser speech voice where available, with a keyless eSpeak NG server fallback. eSpeak is robotic and Hindi playback quality needs testing. Speech recognition can be wrong, including on names, accents, noise and mixed languages. Each answer must be read back and confirmed. After repeated failures, the interface offers unknown/skip and trusted-helper options without requiring typing or English.
+
+Model loading/downloading, ready and error states are explicit. A failed model download leaves the main screen usable, but transcription cannot work until installation succeeds. Retry is offered. No canned transcript is substituted. Silence returns an error without filling a fact. The original recording is processed only after consent. Text entry and uploaded audio are optional fallbacks for permission failures or a helper.
+
+Cases use localStorage and recordings/files use IndexedDB in this browser profile. They are not encrypted at rest by this app. Avoid shared devices for real records, export only with consent, and use **Delete local account** when finished. Clearing browser data loses local sources; the export warns if files are missing. Use fictional data while evaluating the prototype.
+
+## Development and checks
+
+Node 22+ and Python 3.11 are used by Docker. For frontend development against the running speech container:
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run build
+python scripts/check_speech.py http://127.0.0.1:7860
+```
+
+The domain tests cover multilingual numbers, ambiguity, unknowns, corrections, confirmed-input arithmetic, deductions, overpayment warnings, negated consent and approval invalidation. `check_speech.py` generates explicitly synthetic eSpeak fixtures and sends actual audio through the HTTP endpoint, including silence and unrelated speech. That verifies plumbing, **not accuracy on human Hindi/Hinglish or regional accents**. Read `docs/validation.md` for observed results and remaining limitations.
+
+## Scope, costs and launch plan
+
+One worker, one daily-wage dispute at a time. No authentication, shared backend case database, OCR, legal-rule engine, employer messaging or production integrations. Production deployment would need access controls, secure transport/storage, retention rules, consent review and real user evaluation.
+
+The first proposed pilot is **20 workers and 2 caseworkers** at one support desk; no partner or pilot is secured. Future targets are 18/20 no-typing completion and 30% less median preparation time, with no increase in critical-field errors. These are plans, not results. A possible next test is three desks, 60 workers and six caseworkers in total. No national TAM is claimed. Worker access would remain free under an untested institutional-funding hypothesis.
+
+There is no metered speech API, but CPU, hosting, storage, bandwidth and support cost money. Measure per-intake processing and retention; cap duration/concurrency and consider desk-local deployment if costs rise. A cached tested model and pinned dependencies reduce reliance on upstream availability. Replacing a discontinued component still requires new accuracy and performance checks. Cold installations cannot transcribe without model downloads.
+
+## Context and attribution
+
+- [Aajeevika Bureau](https://aajeevika.org/what-we-do-program/) documents thin employment records and human legal-aid/casework support. Its June 2026 India Labourline case count describes service volume, not HaqBol users or market size.
+- [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Whisper](https://github.com/openai/whisper), [public model weights](https://huggingface.co/Systran), [eSpeak NG](https://github.com/espeak-ng/espeak-ng), React, FastAPI, Vite, Lucide and fflate retain their upstream licences. Our original application code is MIT licensed; dependencies are separately licensed. eSpeak NG is a separate GPL-licensed executable distributed through Debian packages; its source is available from the upstream project and Debian.
+- [Microphone secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), [browser voice availability](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices).
+
+Built for Scaler × Wispr Build for Bharat, Round 2. All public demo material uses fictional data. AI tools assisted implementation, review and presentation preparation; no user research or human-written authorship is fabricated.

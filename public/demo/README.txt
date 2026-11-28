@@ -1,0 +1,1 @@
+Fictional synthetic test audio generated with eSpeak NG. No real worker or case. Upload these through Other ways to answer in the app. Audio content is transcribed by the same local API used for the microphone. This is not human-accent validation. Story: construction work, INR700/day,20days, INR5000+3000 received. Correction clip:22days. No automatic data population.
