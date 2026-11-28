@@ -140,8 +140,8 @@ function App() {
     const request = speechRequest.current;
     setSpeaking(true);
     const voices = window.speechSynthesis?.getVoices() || [];
-    const voice = voices.find((v) =>
-      v.lang.startsWith(lang === "hi" ? "hi" : "en"),
+    const voice = voices.find(
+      (v) => v.localService && v.lang.startsWith(lang === "hi" ? "hi" : "en"),
     );
     if (voice) {
       const u = new SpeechSynthesisUtterance(text);

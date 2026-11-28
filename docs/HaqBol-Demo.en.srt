@@ -1,0 +1,175 @@
+1
+00:00:00,256 --> 00:00:02,497
+A worker may know the work they did but still
+
+2
+00:00:02,517 --> 00:00:04,751
+struggle to prepare an unpaid wage account for help
+
+3
+00:00:05,077 --> 00:00:07,916
+HaqBol turns a spoken account into a draft the worker
+
+4
+00:00:07,936 --> 00:00:08,420
+can check
+
+5
+00:00:08,704 --> 00:00:09,572
+then hand to a person
+
+6
+00:00:09,984 --> 00:00:12,004
+This demonstration uses fictional details
+
+7
+00:00:12,331 --> 00:00:13,839
+and synthetic recorded speech
+
+8
+00:00:14,421 --> 00:00:17,081
+The recorder sends actual audio to the local speech model
+
+9
+00:00:17,536 --> 00:00:18,958
+No real worker is speaking here
+
+10
+00:00:19,242 --> 00:00:19,812
+Choose Hindi
+
+11
+00:00:20,011 --> 00:00:20,751
+with mixed English
+
+12
+00:00:21,248 --> 00:00:21,945
+or English
+
+13
+00:00:22,591 --> 00:00:23,501
+Short follow up questions
+
+14
+00:00:23,700 --> 00:00:25,123
+ask who hired the worker
+
+15
+00:00:25,492 --> 00:00:26,104
+where they worked
+
+16
+00:00:26,559 --> 00:00:27,256
+the daily rate
+
+17
+00:00:27,583 --> 00:00:28,920
+days worked and payments
+
+18
+00:00:29,417 --> 00:00:31,480
+Every answer is read back before confirmation
+
+19
+00:00:32,020 --> 00:00:34,168
+A date they cannot remember stays unknown
+
+20
+00:00:34,697 --> 00:00:37,365
+This case starts with twenty days at seven hundred rupees
+
+21
+00:00:37,385 --> 00:00:37,741
+a day
+
+22
+00:00:37,982 --> 00:00:39,618
+and eight thousand rupees received
+
+23
+00:00:40,158 --> 00:00:42,007
+Here is the correction through the browser recorder
+
+24
+00:00:43,028 --> 00:00:44,778
+[Synthetic worker] Twenty two days.
+
+25
+00:00:52,098 --> 00:00:53,008
+After confirmation
+
+26
+00:00:53,463 --> 00:00:55,270
+twenty two days times seven hundred
+
+27
+00:00:55,468 --> 00:00:57,787
+gives fifteen thousand four hundred rupees
+
+28
+00:00:58,284 --> 00:00:59,494
+Subtracting eight thousand
+
+29
+00:00:59,692 --> 00:01:02,054
+leaves seven thousand four hundred before deductions
+
+30
+00:01:02,965 --> 00:01:04,815
+The disputed one thousand rupee deduction
+
+31
+00:01:05,013 --> 00:01:05,753
+stays separate
+
+32
+00:01:06,037 --> 00:01:07,631
+Approval applies to the current version
+
+33
+00:01:08,341 --> 00:01:09,679
+A new correction revokes it
+
+34
+00:01:10,248 --> 00:01:12,098
+The downloaded pack includes the account
+
+35
+00:01:12,467 --> 00:01:12,823
+changes
+
+36
+00:01:13,491 --> 00:01:14,274
+missing information
+
+37
+00:01:14,558 --> 00:01:16,151
+and original available recordings
+
+38
+00:01:16,520 --> 00:01:17,772
+with portable file links
+
+39
+00:01:18,483 --> 00:01:20,930
+Docker Compose starts the app without secret keys
+
+40
+00:01:21,449 --> 00:01:21,762
+Hindi
+
+41
+00:01:22,217 --> 00:01:24,877
+accents and noisy settings still need worker testing
+
+42
+00:01:25,247 --> 00:01:27,224
+HaqBol prepares a record for human support
+
+43
+00:01:27,721 --> 00:01:29,229
+It does not contact employers
+
+44
+00:01:29,471 --> 00:01:31,533
+file complaints or promise wage recovery

@@ -4,6 +4,8 @@
 
 HaqBol is a Build for Bharat prototype for a migrant construction worker preparing to seek help with unpaid wages. The worker can speak, answer one short question at a time, hear a read-back, correct a detail, approve the account and download a case pack. A human caseworker decides the next step.
 
+[Pitch PDF](docs/HaqBol-Round-2-Pitch.pdf) · [1:32 demo MP4](docs/HaqBol-Demo.mp4) · [Round 2 handoff](docs/round2-submission.md). The portal requires a YouTube watch link; the MP4 preview is prepared for review and upload.
+
 ## Run it in one command
 
 Install Docker Desktop (Linux containers) or Docker Engine with Compose. From this repository:
@@ -56,7 +58,7 @@ The browser records WebM/Opus (or the available MediaRecorder format). FastAPI p
 
 A conservative TypeScript parser supports common Hindi/English integer phrases. It does not use an LLM. Unknown is distinct from zero. Unconfirmed figures cannot drive the balance. Decimal, approximate, ambiguous or non-daily arrangements remain unresolved for human review. Unsupported numeric wording prompts a short repeat rather than using a partially recognised number.
 
-Replies use an installed matching browser speech voice where available, with a keyless eSpeak NG server fallback. eSpeak is robotic and Hindi playback quality needs testing. Speech recognition can be wrong, including on names, accents, noise and mixed languages. Each answer must be read back and confirmed. After repeated failures, the interface offers unknown/skip and trusted-helper options without requiring typing or English.
+Replies use a matching browser speech voice marked as local where available, with a keyless eSpeak NG server fallback. Remote browser voices are not selected. eSpeak is robotic and Hindi playback quality needs testing. Speech recognition can be wrong, including on names, accents, noise and mixed languages. Each answer must be read back and confirmed. After repeated failures, the interface offers unknown/skip and trusted-helper options without requiring typing or English.
 
 Model loading/downloading, ready and error states are explicit. A failed model download leaves the main screen usable, but transcription cannot work until installation succeeds. Retry is offered. No canned transcript is substituted. Silence returns an error without filling a fact. The original recording is processed only after consent. Text entry and uploaded audio are optional fallbacks for permission failures or a helper.
 
