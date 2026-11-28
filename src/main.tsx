@@ -9,13 +9,14 @@ import {
   Download,
   FileText,
   ShieldCheck,
-  RotateCcw,
   Upload,
   Headphones,
   AlertCircle,
   MessageCircle,
-  ChevronRight,
   Trash2,
+  Settings2,
+  X,
+  Clock3,
 } from "lucide-react";
 import {
   fields,
@@ -41,6 +42,8 @@ import {
 } from "./domain";
 import { saveCase, loadCase, clearCase, putFile, getFile } from "./storage";
 import { exportPack, download } from "./export";
+import { VoiceSettings, type VoicePreferences } from "./VoiceSettings";
+import { confirmReply, spokenSummary, missingFields } from "./conversation";
 import "./style.css";
 
 type Screen = "home" | "talk" | "review" | "caseworker";
@@ -52,7 +55,7 @@ type Pending = {
 };
 const uid = () => crypto.randomUUID();
 const welcome =
-  "नमस्ते। आप अपने काम और रुके हुए पैसों के बारे में बताइए। जैसे याद है, वैसे बोलिए। बाद में एक-एक बात जाँचेंगे।";
+  "नमस्ते। मैं साथी हूँ, आपका ए आई सहायक। अपने काम और रुके हुए पैसों के बारे में बताइए। जैसे याद है, वैसे बोलिए। हम एक-एक बात साथ में जाँचेंगे।";
 function App() {
   const [c, setC] = useState<Case>(() => loadCase() || newCase());
   const [screen, setScreen] = useState<Screen>("home");
@@ -71,6 +74,15 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [voiceLoading, setVoiceLoading] = useState(false);
+  const [voiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+  const [prefs, setPrefs] = useState<VoicePreferences>({
+    provider: "edge",
+    persona: "warm",
+  });
+  const [sarvamAvailable, setSarvamAvailable] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState("");
+  const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState("");
   const [failures, setFailures] = useState(0);
   const [uploadNote, setUploadNote] = useState("");
@@ -81,8 +93,31 @@ function App() {
   const cRef = useRef(c);
   const returnToReview = useRef(false);
   const speechRequest = useRef(0);
+  const audioUrl = useRef<string | null>(null);
   cRef.current = c;
   const calc = calculation(c);
+  const hi = lang === "hi";
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screen]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/voices")
+      .then((r) => r.json())
+      .then((v) => {
+        if (alive)
+          setSarvamAvailable(
+            v.providers.some(
+              (p: { id: string; available: boolean }) =>
+                p.id === "sarvam" && p.available,
+            ),
+          );
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     try {
       saveCase(c);
@@ -121,6 +156,7 @@ function App() {
       stream.current?.getTracks().forEach((t) => t.stop());
       window.speechSynthesis?.cancel();
       audio.current?.pause();
+      if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
       clearTimeout(timer.current);
     },
     [],
@@ -133,51 +169,104 @@ function App() {
     speechRequest.current++;
     window.speechSynthesis?.cancel();
     audio.current?.pause();
+    audio.current = null;
+    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+    audioUrl.current = null;
     setSpeaking(false);
+    setVoiceLoading(false);
+    setPreviewing(false);
   }
-  async function speak(text: string) {
+  async function speak(text: string, publicSample = false) {
     stopSpeaking();
     const request = speechRequest.current;
-    setSpeaking(true);
-    const voices = window.speechSynthesis?.getVoices() || [];
-    const voice = voices.find(
-      (v) => v.localService && v.lang.startsWith(lang === "hi" ? "hi" : "en"),
-    );
-    if (voice) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice;
-      u.rate = 0.87;
-      u.onend = () => setSpeaking(false);
-      u.onerror = () => setSpeaking(false);
-      window.speechSynthesis.speak(u);
-      return;
-    }
-    try {
+    if (publicSample) setPreviewing(true);
+    setVoiceLoading(true);
+    setVoiceNotice("");
+    const provider = consent || publicSample ? prefs.provider : "local";
+    const requestAudio = async (
+      selected: VoicePreferences["provider"],
+      spokenText = text,
+    ) => {
       const r = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, language: lang }),
+        body: JSON.stringify({
+          text: spokenText,
+          language: lang,
+          provider: selected,
+          persona: prefs.persona,
+          cloud_consent: consent || publicSample,
+        }),
       });
-      if (!r.ok) throw Error();
-      const url = URL.createObjectURL(await r.blob());
+      if (!r.ok) throw Error("Speech unavailable");
+      return r.blob();
+    };
+    try {
+      let blob: Blob;
+      try {
+        blob = await requestAudio(provider);
+      } catch (e) {
+        if (request !== speechRequest.current) return;
+        if (provider === "local") throw e;
+        setVoiceNotice(
+          lang === "hi"
+            ? "ऑनलाइन आवाज़ नहीं चली। अभी साधारण लोकल आवाज़ में सुनिए।"
+            : "Online speech is unavailable. Using the basic local voice for this reply.",
+        );
+        blob = await requestAudio(
+          "local",
+          (hi
+            ? "ऑनलाइन आवाज़ अभी नहीं चल रही। साधारण आवाज़ में सुनिए। "
+            : "Online speech is unavailable. Here is the basic voice. ") + text,
+        );
+      }
+      const url = URL.createObjectURL(blob);
       if (request !== speechRequest.current) {
         URL.revokeObjectURL(url);
         return;
       }
       const a = new Audio(url);
       audio.current = a;
-      a.onended = () => {
+      audioUrl.current = url;
+      const finish = () => {
         URL.revokeObjectURL(url);
-        setSpeaking(false);
+        if (request === speechRequest.current) {
+          audioUrl.current = null;
+          setSpeaking(false);
+          setVoiceLoading(false);
+          setPreviewing(false);
+        }
       };
+      a.onended = finish;
+      a.onerror = () => {
+        finish();
+        if (request === speechRequest.current)
+          setError(
+            lang === "hi"
+              ? "आवाज़ नहीं चल पाई। फिर सुनने की कोशिश करें या किसी भरोसेमंद व्यक्ति की मदद लें।"
+              : "Audio playback failed. Try again or ask a trusted helper.",
+          );
+      };
+      setVoiceLoading(false);
+      setSpeaking(true);
       await a.play();
     } catch {
       if (request !== speechRequest.current) return;
       setSpeaking(false);
+      setVoiceLoading(false);
+      setPreviewing(false);
       setError(
         "Audio playback is unavailable. Ask a trusted helper to read this reply; no data was changed.",
       );
     }
+  }
+  function previewVoice() {
+    void speak(
+      hi
+        ? "नमस्ते। मैं साथी हूँ, आपका ए आई सहायक। आप आराम से बताइए। कोई बात याद न हो, तो हम उसे खाली छोड़ सकते हैं।"
+        : "Hello. I am Saathi, your AI assistant. Take your time. If you cannot remember a detail, we can leave it unknown.",
+      true,
+    );
   }
   function say(text: string) {
     setReply(text);
@@ -195,22 +284,12 @@ function App() {
       fact = next.facts[f];
     if (fact.value !== null && fact.status === "draft") {
       setPending({ field: f, value: fact.value, source: fact.sources.at(-1) });
-      say(
-        lang === "hi"
-          ? `${hiLabels[f]}: ${format(fact.value, f)}। क्या यह सही है? “हाँ” कहिए या सही बात बताइए।`
-          : `${labels[f]}: ${format(fact.value, f)}. Is that correct? Say yes or the correct detail.`,
-      );
+      say(confirmReply(f, fact.value, lang));
     } else say(lang === "hi" ? questions[f] : englishQuestions[f]);
   }
   function readSummary(next = cRef.current) {
     setReadRevision(next.revision);
-    const v = next.facts,
-      cal = calculation(next);
-    const words =
-      lang === "hi"
-        ? `आपकी बात यह है। काम किसने दिया: ${format(v.employer.value)}। जगह: ${format(v.site.value)}। समय: ${format(v.period.value)}। रोज़ की मज़दूरी: ${format(v.rate.value, "rate")}। दिन: ${format(v.days.value, "days")}। मिले पैसे: ${format(v.paid.value, "paid")}। कटौती की बात: ${format(v.deduction.value)}। ${cal ? `${v.days.value} दिन, रोज़ ${v.rate.value} रुपये, कुल ${cal.gross} रुपये। ${cal.payments} रुपये मिले। कटौती से पहले ${cal.balance} रुपये का हिसाब बनता है।` : "रकम का हिसाब अभी पूरा नहीं है।"} कटौती अलग रखी गई है। सही है तो “मंज़ूर है” कहिए। कुछ गलत है तो उस बात का नाम और सही बात बोलिए।`
-        : `Your account. Hired by ${format(v.employer.value)}. Worksite ${format(v.site.value)}. Work period ${format(v.period.value)}. Daily rate ${format(v.rate.value, "rate")}. Days ${format(v.days.value, "days")}. Payments ${format(v.paid.value, "paid")}. Deduction: ${format(v.deduction.value)}. ${cal ? `${v.days.value} times ${v.rate.value} is ${cal.gross}. Minus ${cal.payments} paid leaves ${cal.balance}, before deductions.` : "The calculation is unresolved."} Deductions are kept separate for review. Say approve if this reflects your account, or say the field and correction.`;
-    say(words);
+    say(spokenSummary(next, lang));
   }
   function addTurn(
     text: string,
@@ -329,9 +408,11 @@ function App() {
       const n = failures + 1;
       setFailures(n);
       const message =
-        result.error +
+        (result.error.split(" / ")[hi ? 0 : 1] || result.error) +
         (n >= 2
-          ? " “पता नहीं” कहकर छोड़ सकते हैं या भरोसेमंद व्यक्ति की मदद ले सकते हैं। / Leave it unknown or ask a trusted helper."
+          ? hi
+            ? " याद नहीं है तो “पता नहीं” कह सकते हैं। किसी भरोसेमंद व्यक्ति की मदद भी ले सकते हैं।"
+            : " You can leave it unknown or ask a trusted helper."
           : "");
       setError(message);
       say(message);
@@ -346,11 +427,7 @@ function App() {
       source,
       unknown: result.unknown,
     });
-    say(
-      lang === "hi"
-        ? `${hiLabels[f]}: ${format(result.value, f)}। ${result.unknown ? "इसे अभी पता नहीं रखेंगे। " : ""}क्या यह सही है? “हाँ” कहिए या सही बात बताइए।`
-        : `${labels[f]}: ${format(result.value, f)}. ${result.unknown ? "We will leave this unknown. " : ""}Is that correct? Say yes or correct me.`,
-    );
+    say(confirmReply(f, result.value, lang));
   }
   function numbersMentioned(t: string) {
     return /एक|दो|तीन|चार|पांच|सात|आठ|नौ|बीस|बाईस|सौ|हजार|twenty|seven|bees|bais|baais|sau/i.test(
@@ -482,7 +559,7 @@ function App() {
     say(
       lang === "hi"
         ? welcome
-        : "Tell me about the work and unpaid wages, in your own words. We will check each detail together.",
+        : "Hello. I am Saathi, your AI assistant. Tell me about the work and unpaid wages, in your own words. We will check each detail together.",
     );
   }
   async function playTurn(t: Turn) {
@@ -493,7 +570,11 @@ function App() {
       const u = URL.createObjectURL(b);
       const a = new Audio(u);
       audio.current = a;
-      a.onended = () => URL.revokeObjectURL(u);
+      audioUrl.current = u;
+      a.onended = () => {
+        URL.revokeObjectURL(u);
+        if (audioUrl.current === u) audioUrl.current = null;
+      };
       await a.play();
     } else setError("Original audio is unavailable in this browser.");
   }
@@ -518,149 +599,313 @@ function App() {
     });
     setUploadNote("");
   }
-  const statusLabel =
-    health.status === "ready"
-      ? "Local speech ready"
+  const statusLabel = hi
+    ? health.status === "ready"
+      ? "आवाज़ समझने के लिए तैयार"
       : health.status === "loading"
-        ? "Loading public speech model…"
-        : health.status === "connecting"
-          ? "Connecting to speech service…"
-          : "Speech needs attention";
+        ? "आवाज़ का मॉडल तैयार हो रहा है…"
+        : "आवाज़ सेवा से जुड़ रहे हैं…"
+    : health.status === "ready"
+      ? "Ready to listen"
+      : health.status === "loading"
+        ? "Preparing the speech model…"
+        : "Connecting to speech service…";
+  const completed = fields.filter((f) => c.facts[f].status !== "draft").length;
+  const voiceLabel =
+    prefs.provider === "sarvam"
+      ? "Sarvam · Indian persona"
+      : prefs.provider === "local"
+        ? hi
+          ? "साधारण आवाज़"
+          : "Basic voice"
+        : hi
+          ? prefs.persona === "warm"
+            ? "स्वरा · नरम स्वर"
+            : "मधुर · शांत स्वर"
+          : prefs.persona === "warm"
+            ? "Neerja · warm voice"
+            : "Prabhat · steady voice";
+  function editField(f: Field) {
+    stopSpeaking();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setScreen("talk");
+    returnToReview.current = fields.every(
+      (key) => c.facts[key].status !== "draft",
+    );
+    setStep(fields.indexOf(f));
+    setPending(null);
+    say(hi ? questions[f] : englishQuestions[f]);
+  }
+  const explanation = hi
+    ? "मैं साथी हूँ, आपका ए आई सहायक। पहले अपने काम की बात बताइए। फिर हम नाम, दिन और पैसे साथ में जाँचेंगे। आवाज़ इसी सर्वर पर समझी जाती है। रिकॉर्डिंग इस ब्राउज़र में रहती है। ऑनलाइन आवाज़ चुनने पर जवाब का टेक्स्ट Microsoft को जाता है। साधारण आवाज़ चुनकर इसे रोक सकते हैं। किसी ठेकेदार या विभाग को अपने आप कुछ नहीं भेजेंगे। आप कभी भी रुक सकते हैं।"
+    : "I am Saathi, an AI assistant. Tell me about the work. We will check names, days and payments together. Audio is processed on this server and recordings stay in this browser. Online speech sends reply text to Microsoft. Choose basic speech to avoid that service. Nothing is automatically sent to an employer or department. You can stop at any time.";
   return (
     <div className="app-shell">
-      <header>
+      <header className="site-header">
         <a
           className="brand"
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            setScreen("home");
             stopSpeaking();
+            setScreen("home");
           }}
+          aria-label="HaqBol home"
         >
           <span className="brand-mark">
-            <MessageCircle size={23} />
+            <MessageCircle size={24} />
+            <i />
           </span>
           <span>
             Haq<span className="brand-light">Bol</span>
-            <small>YOUR WORK. YOUR ACCOUNT.</small>
+            <small>
+              {hi ? "मेहनत आपकी। बात आपकी।" : "Your work. Your account."}
+            </small>
           </span>
         </a>
-        <nav>
+        <nav aria-label="Main navigation">
+          <span className="prototype">TEST PROTOTYPE</span>
           <button
-            className={screen === "caseworker" ? "nav active" : "nav"}
-            onClick={() => setScreen("caseworker")}
+            className="nav"
+            aria-label={hi ? "भाषा और आवाज़" : "Language and voice"}
+            onClick={() => {
+              stopSpeaking();
+              setVoiceSettingsOpen(true);
+            }}
           >
-            <FileText size={17} /> Caseworker view
+            <Settings2 size={18} />
+            <span>{hi ? "भाषा और आवाज़" : "Language & voice"}</span>
           </button>
-          <span className="prototype">WORKING PROTOTYPE</span>
+          <button
+            className={"nav " + (screen === "caseworker" ? "active" : "")}
+            aria-label={hi ? "केसवर्कर" : "Caseworker"}
+            onClick={() => {
+              stopSpeaking();
+              setScreen("caseworker");
+            }}
+          >
+            <FileText size={18} />
+            <span>{hi ? "केसवर्कर" : "Caseworker"}</span>
+          </button>
         </nav>
       </header>
       <div className="service-bar">
         <span
           className={"status-dot " + (health.status === "ready" ? "ready" : "")}
         />
-        <span>{statusLabel}</span>
+        <span>
+          {health.status === "error"
+            ? hi
+              ? "आवाज़ सेवा अभी तैयार नहीं है"
+              : "Speech needs attention"
+            : statusLabel}
+        </span>
         <span className="service-detail">
-          No API key · audio processed on this server
+          {hi
+            ? "हिन्दी · English · अपनी तरह बोलिए"
+            : "Hindi · English · Speak in your own words"}
         </span>
         {health.status === "error" && (
           <button
             onClick={() => void fetch("/api/model/retry", { method: "POST" })}
           >
-            Retry model
+            {hi ? "फिर कोशिश करें" : "Retry model"}
           </button>
         )}
       </div>
       {health.error && (
-        <div className="service-error">
-          {health.error} The screen works while speech is unavailable. First
-          launch needs internet to download the model.
+        <div className="service-error" role="status">
+          {health.error} First launch needs internet to download the speech
+          model.
         </div>
       )}
       {error && (
         <div className="error" role="alert">
-          <AlertCircle size={20} />
+          <AlertCircle size={21} />
           <span>{error}</span>
-          <button onClick={() => setError("")} aria-label="Dismiss error">
-            ×
+          <button
+            className="icon-button"
+            onClick={() => setError("")}
+            aria-label="Dismiss error"
+          >
+            <X size={19} />
           </button>
         </div>
       )}
       {screen === "home" ? (
         <main className="home">
-          <div className="intro">
+          <section className="intro">
             <span className="eyebrow">
-              FOR A WORKER SEEKING HELP WITH UNPAID WAGES
+              <span className="tiny-line" />
+              {hi
+                ? "रुकी हुई मज़दूरी के लिए पहला कदम"
+                : "A first step for unpaid wages"}
             </span>
             <h1>
-              आपकी मेहनत।
-              <br />
-              <em>आपकी बात।</em>
+              {hi ? (
+                <>
+                  अपनी बात कहिए।
+                  <br />
+                  <em>
+                    हिसाब साथ में
+                    <br className="desktop-break" /> देखेंगे।
+                  </em>
+                </>
+              ) : (
+                <>
+                  You did the work.
+                  <br />
+                  <em>
+                    Let’s get your
+                    <br className="desktop-break" /> account clear.
+                  </em>
+                </>
+              )}
             </h1>
             <p className="lead">
-              Tell your story. We’ll help you check the details.
+              {hi
+                ? "किसने काम दिया, कितने दिन काम किया, कितने पैसे मिले। जो याद है, बस उतना बताइए।"
+                : "Who hired you. How many days you worked. What you were paid. Start with what you remember."}
             </p>
-            <p>
-              Speak in Hindi, English or a mix of both. One short question at a
-              time. You do not need to read, write or calculate.
-            </p>
-            <div className="language">
-              <button
-                className={lang === "hi" ? "selected" : ""}
-                onClick={() => setLang("hi")}
-              >
-                हिन्दी + English
-              </button>
-              <button
-                className={lang === "en" ? "selected" : ""}
-                onClick={() => setLang("en")}
-              >
-                English
-              </button>
-            </div>
             <button
               className="listen-link"
-              onClick={() =>
-                void speak(
-                  lang === "hi"
-                    ? "यह आपके रुके हुए पैसों की बात तैयार करने में मदद करेगा। आवाज़ यहाँ सर्वर पर समझी जाएगी और रिकॉर्डिंग इस ब्राउज़र में रहेगी। किसी को अपने आप नहीं भेजेंगे। आप कभी भी रुक सकते हैं।"
-                    : "This helps prepare your account of unpaid wages. Audio is processed on this server and kept in this browser. Nothing is automatically sent. You can stop at any time.",
-                )
-              }
+              onClick={() => void speak(explanation, true)}
             >
-              <Volume2 size={19} /> यह कैसे काम करता है? सुनिए / Listen
+              <Volume2 size={20} />
+              {hi ? "कैसे काम करता है? सुनिए" : "Hear how it works"}
             </button>
-          </div>
-          <section className="start-panel">
-            <div className="panel-icon">
-              <Mic size={31} />
+            <div className="journey">
+              <div>
+                <span>01</span>
+                <strong>{hi ? "बोलिए" : "Tell your story"}</strong>
+                <p>
+                  {hi
+                    ? "जैसे किसी अपने को बताते हैं।"
+                    : "In your own words, at your pace."}
+                </p>
+              </div>
+              <div>
+                <span>02</span>
+                <strong>{hi ? "सुनकर जाँचिए" : "Hear it back"}</strong>
+                <p>
+                  {hi
+                    ? "गलत हो तो बोलकर बदल दीजिए।"
+                    : "Correct anything we misheard."}
+                </p>
+              </div>
+              <div>
+                <span>03</span>
+                <strong>{hi ? "अपने पास रखिए" : "Keep your account"}</strong>
+                <p>
+                  {hi
+                    ? "किसको देना है, आप तय करें।"
+                    : "You choose who to share it with."}
+                </p>
+              </div>
             </div>
-            <h2>Let’s prepare your account</h2>
-            <p className="hi">अपने काम और पैसों की बात तैयार करें</p>
-            <ol className="steps">
-              <li>
-                <span>1</span>Tell us what happened
-              </li>
-              <li>
-                <span>2</span>Hear and correct the details
-              </li>
-              <li>
-                <span>3</span>Keep a summary for human support
-              </li>
-            </ol>
+            <p className="home-promise">
+              <ShieldCheck size={21} />
+              <span>
+                {hi
+                  ? "आपकी बात तैयार होगी। अगला कदम इंसान की मदद से तय होगा।"
+                  : "Prepare the account here. A person helps with the next step."}
+              </span>
+            </p>
+          </section>
+          <section className="start-panel" aria-labelledby="start-heading">
+            <div className="assistant-intro">
+              <span className={"saathi-avatar " + prefs.persona}>
+                <span />
+                <span />
+                <i />
+              </span>
+              <div>
+                <span className="assistant-name">
+                  {hi ? "साथी" : "Saathi"} <span className="ai-tag">AI</span>
+                </span>
+                <p>
+                  {hi ? "आपकी बात सुनने में मदद" : "Here to help you be heard"}
+                </p>
+              </div>
+              <span className="availability">
+                <i />
+                {hi ? "तैयार" : "Here for you"}
+              </span>
+            </div>
+            <h2 id="start-heading">
+              {hi
+                ? "आराम से शुरू करते हैं।"
+                : "Let’s take it one step at a time."}
+            </h2>
+            <p>
+              {hi
+                ? "लिखने या हिसाब करने की ज़रूरत नहीं। कोई बात याद न हो, तो उसे छोड़ सकते हैं।"
+                : "You don’t need to type or do the maths. If you don’t remember something, we can leave it unknown."}
+            </p>
+            <button
+              className="voice-picker"
+              onClick={() => setVoiceSettingsOpen(true)}
+            >
+              <Headphones size={21} />
+              <span>
+                <strong>{voiceLabel}</strong>
+                <small>
+                  {prefs.provider === "local"
+                    ? hi
+                      ? "लोकल · बाहर की वॉइस सेवा नहीं"
+                      : "Local · no external voice service"
+                    : hi
+                      ? "ऑनलाइन टेस्ट आवाज़ · मुफ़्त"
+                      : "Online test voice · free"}
+                </small>
+              </span>
+              <Settings2 size={18} />
+            </button>
             <label className="consent">
               <input
                 type="checkbox"
                 checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  if (!e.target.checked) stopSpeaking();
+                }}
               />
               <span>
-                I agree to process my voice on this server and save my draft and
-                recordings in this browser.
-                <small>आवाज़ समझने और इस ब्राउज़र में रखने की सहमति है।</small>
+                {hi
+                  ? "मेरी आवाज़ यहाँ समझी जाए और रिकॉर्डिंग इस ब्राउज़र में रहे, इसकी सहमति है।"
+                  : "I agree to process my voice on this server and keep my draft and recordings in this browser."}
+                <small>
+                  {prefs.provider === "local"
+                    ? hi
+                      ? "इस मोड में जवाब बाहर की वॉइस सेवा को नहीं जाएगा।"
+                      : "Replies stay on the local speech service."
+                    : hi
+                      ? `ऑनलाइन आवाज़ के लिए जवाब का टेक्स्ट ${prefs.provider === "sarvam" ? "Sarvam" : "Microsoft"} को जाएगा।`
+                      : `Online speech sends reply text to ${prefs.provider === "sarvam" ? "Sarvam" : "Microsoft"}.`}
+                </small>
               </span>
             </label>
+            <button
+              className="primary start"
+              disabled={!consent}
+              onClick={start}
+            >
+              <Mic size={23} />
+              {hi ? "बोलकर शुरू करें" : "Start speaking"}
+            </button>
+            {c.turns.length > 0 && (
+              <button
+                className="secondary full"
+                disabled={!consent}
+                onClick={() => {
+                  setScreen("review");
+                  readSummary();
+                }}
+              >
+                <Clock3 size={19} />
+                {hi ? "पिछली बात फिर खोलें" : "Continue saved account"}
+              </button>
+            )}
             <label className="test-consent">
               <input
                 type="checkbox"
@@ -673,116 +918,167 @@ function App() {
                     approvedRevision: null,
                   })
                 }
-              />{" "}
-              This account uses fictional test data.
+              />
+              <span>
+                {hi
+                  ? "मैं टेस्ट के लिए काल्पनिक जानकारी दे रहा/रही हूँ।"
+                  : "I am using fictional information for this test."}
+              </span>
             </label>
-            <button
-              className="primary start"
-              disabled={!consent}
-              onClick={start}
-            >
-              <Mic size={21} /> बोलकर शुरू करें <span>Start speaking</span>
-            </button>
-            {c.turns.length > 0 && (
-              <button
-                className="secondary full"
-                onClick={() => {
-                  setScreen("review");
-                  readSummary();
-                }}
-              >
-                Continue saved account · {c.id.slice(0, 8)}
-              </button>
-            )}
-            <p className="privacy-note">
-              <ShieldCheck size={16} /> No employer contact. Sharing is your
-              choice.
-            </p>
+            <div className="panel-foot">
+              <ShieldCheck size={16} />
+              {hi
+                ? "ठेकेदार से अपने आप संपर्क नहीं होगा।"
+                : "No employer is contacted automatically."}
+            </div>
           </section>
-          <div className="home-foot">
-            <span>01 / A checked account before the next step</span>
-            <span>Hindi · English · Hinglish</span>
-          </div>
         </main>
       ) : (
         <main className="workspace">
           <div className="page-heading">
             <div>
-              <button className="back" onClick={() => setScreen("home")}>
-                <ArrowLeft size={16} /> Home
+              <button
+                className="back"
+                onClick={() => {
+                  stopSpeaking();
+                  setScreen("home");
+                }}
+              >
+                <ArrowLeft size={17} />
+                {hi ? "शुरू का पेज" : "Home"}
               </button>
-              <span className="eyebrow">
-                CASE {c.id.slice(0, 8).toUpperCase()}{" "}
-                {c.fictional ? "· FICTIONAL DEMO" : ""}
-              </span>
+              <div className="eyebrow">
+                {screen === "caseworker"
+                  ? "CASEWORKER DESK"
+                  : hi
+                    ? "एक-एक बात, साथ में"
+                    : "One detail at a time"}
+                <span className="case-id">
+                  {c.id.slice(0, 8)}
+                  {c.fictional ? " · FICTIONAL TEST" : ""}
+                </span>
+              </div>
               <h1>
                 {screen === "caseworker"
-                  ? "A clearer starting point."
+                  ? "A clearer account to start from."
                   : screen === "review"
-                    ? "Hear it. Check it. Make it yours."
-                    : "एक-एक बात, साथ में।"}
+                    ? hi
+                      ? "सुनिए। जाँचिए। फिर मंज़ूर कीजिए।"
+                      : "Hear it. Check it. Make it yours."
+                    : hi
+                      ? "जो याद है, उतना बताइए।"
+                      : "Start with what you remember."}
               </h1>
-              <p>
-                {screen === "caseworker"
-                  ? "A worker-reported account prepared for human review."
-                  : screen === "review"
-                    ? "Nothing is shared automatically. You decide when the account is ready."
-                    : "Take your time. You can say “पता नहीं”, “दोबारा” or correct anything."}
-              </p>
             </div>
-            <div className="draft-label">
-              {approved(c) ? (
-                <>
-                  <Check size={17} /> Worker approved · v{c.revision}
-                </>
-              ) : (
-                <>Draft · v{c.revision}</>
-              )}
-            </div>
+            <span className={"draft-label " + (approved(c) ? "approved" : "")}>
+              {approved(c) ? <Check size={17} /> : <FileText size={17} />}{" "}
+              {approved(c)
+                ? hi
+                  ? "आपने मंज़ूर किया"
+                  : "Worker approved"
+                : hi
+                  ? "अभी ड्राफ़्ट है"
+                  : "Draft"}{" "}
+              · v{c.revision}
+            </span>
           </div>
-          <div
-            className={"work-grid " + (screen === "caseworker" ? "wide" : "")}
-          >
-            <section className="conversation">
+          <div className="work-grid">
+            <section
+              className={
+                "conversation " +
+                (screen === "caseworker" ? "caseworker-card" : "")
+              }
+            >
               {screen === "caseworker" ? (
                 <>
                   <div className="section-heading">
-                    <span className="eyebrow">HANDOFF SUMMARY</span>
-                    <ShieldCheck size={20} />
+                    <span className="eyebrow">WORKER-REPORTED ACCOUNT</span>
+                    <ShieldCheck size={21} />
                   </div>
-                  <h2>Ready for a person to review</h2>
-                  <div className="callout">
-                    Worker statements are unverified. Original recordings are
-                    linked below. Attachments are listed separately; they do not
-                    automatically prove a statement.
+                  <h2>Prepared for human review</h2>
+                  <p className="callout">
+                    The worker has checked their account, not established a
+                    legal claim. Statements and supporting files remain
+                    separate. No complaint has been filed.
+                  </p>
+                  <div className="review-metrics">
+                    <div>
+                      <strong>
+                        {completed}
+                        <small> / 7</small>
+                      </strong>
+                      <span>details checked or unknown</span>
+                    </div>
+                    <div>
+                      <strong>{c.turns.filter((t) => t.audio).length}</strong>
+                      <span>source recordings</span>
+                    </div>
+                    <div>
+                      <strong>{missingFields(c).length}</strong>
+                      <span>details left unknown</span>
+                    </div>
                   </div>
-                  <pre className="summary-pre">{summaryText(c)}</pre>
-                  <h3>Original account recordings</h3>
+                  <h3>Follow-up gaps</h3>
+                  <p>
+                    {missingFields(c).length
+                      ? missingFields(c)
+                          .map((f) => labels[f])
+                          .join(" · ")
+                      : completed < 7
+                        ? "Some details still need a read-back and confirmation."
+                        : "No field is marked unknown. Independent checks may still be needed."}
+                  </p>
+                  <details className="case-details">
+                    <summary>Full account and capture chronology</summary>
+                    <pre className="summary-pre">{summaryText(c)}</pre>
+                  </details>
+                  <h3>Original recordings</h3>
+                  <p className="muted">
+                    Listen to what the worker said. A transcript may contain
+                    errors.
+                  </p>
                   <div className="source-list">
                     {c.turns
                       .filter((t) => t.audio)
                       .map((t) => (
                         <button key={t.id} onClick={() => void playTurn(t)}>
-                          <Headphones size={17} />
+                          <Headphones size={19} />
                           <span>
-                            {t.field} · {t.text.slice(0, 70)}
+                            <strong>
+                              {t.field === "story"
+                                ? "Opening account"
+                                : t.field === "review"
+                                  ? "Account review"
+                                  : labels[t.field]}
+                            </strong>
+                            <small>{t.text}</small>
                           </span>
                         </button>
                       ))}
+                    {!c.turns.some((t) => t.audio) && (
+                      <p className="empty-note">
+                        No source recordings in this account yet.
+                      </p>
+                    )}
                   </div>
                   <h3>Supporting records</h3>
-                  <p>
-                    Optional. Do not upload identity documents for this
-                    prototype. No OCR or independent verification.
+                  <p className="muted">
+                    Optional. No identity documents for this test. No OCR or
+                    independent verification.
                   </p>
+                  <label className="setting-label" htmlFor="record-note">
+                    What is this record?
+                  </label>
                   <input
+                    id="record-note"
                     className="note-input"
-                    placeholder="What is this record? (optional helper note)"
+                    placeholder="Optional helper note"
                     value={uploadNote}
                     onChange={(e) => setUploadNote(e.target.value)}
                   />
                   <label className="secondary file-control">
-                    <Upload size={17} /> Add a receipt or message image
+                    <Upload size={18} />
+                    Add a receipt or message image
                     <input
                       type="file"
                       accept="image/*,.pdf,.txt"
@@ -791,74 +1087,187 @@ function App() {
                         if (f && f.size < 10 * 1024 * 1024) void attach(f);
                         else if (f)
                           setError("Please choose a file below 10 MB.");
+                        e.target.value = "";
                       }}
                     />
                   </label>
                   {c.attachments.map((a) => (
-                    <p key={a.id}>{a.name} · supplied, not verified</p>
+                    <div className="attachment" key={a.id}>
+                      <FileText size={18} />
+                      <span>
+                        <strong>{a.name}</strong>
+                        <small>{a.note} · supplied, not verified</small>
+                      </span>
+                    </div>
                   ))}
-                  <h3>Changes are kept</h3>
-                  <div className="history">
-                    {c.history.map((h, i) => (
-                      <p key={i}>
-                        {labels[h.field]}: {format(h.before.value, h.field)} →{" "}
-                        {format(h.after.value, h.field)} · {h.after.status}
-                      </p>
-                    ))}
-                  </div>
+                  <details className="case-details">
+                    <summary>
+                      Change history · {c.history.length} changes
+                    </summary>
+                    <div className="history">
+                      {c.history.map((h, i) => (
+                        <p key={i}>
+                          <strong>{labels[h.field]}</strong>
+                          <br />
+                          {format(h.before.value, h.field)} →{" "}
+                          {format(h.after.value, h.field)} · {h.after.status}
+                        </p>
+                      ))}
+                    </div>
+                  </details>
                 </>
               ) : (
                 <>
-                  <div className="section-heading">
-                    <span className="eyebrow">
+                  <div className="conversation-top">
+                    <div className="assistant-intro">
+                      <span className={"saathi-avatar small " + prefs.persona}>
+                        <span />
+                        <span />
+                        <i />
+                      </span>
+                      <div>
+                        <span className="assistant-name">
+                          {hi ? "साथी" : "Saathi"}{" "}
+                          <span className="ai-tag">AI</span>
+                        </span>
+                        <p>
+                          {voiceLoading
+                            ? hi
+                              ? "जवाब की आवाज़ तैयार हो रही है…"
+                              : "Preparing the reply…"
+                            : speaking
+                              ? hi
+                                ? "सुनिए, फिर अपनी बात कहिए"
+                                : "Listen, then tell me"
+                              : recording
+                                ? hi
+                                  ? "आपको सुन रहे हैं"
+                                  : "Listening to you"
+                                : hi
+                                  ? "आपकी रफ़्तार से, आपकी भाषा में"
+                                  : "Your pace. Your words."}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      className="icon-button"
+                      onClick={() => {
+                        stopSpeaking();
+                        setVoiceSettingsOpen(true);
+                      }}
+                      aria-label="Change voice"
+                    >
+                      <Settings2 size={20} />
+                    </button>
+                  </div>
+                  <div className="progress-heading">
+                    <span>
                       {screen === "review"
-                        ? "YOUR READ-BACK"
-                        : "VOICE CONVERSATION"}
+                        ? hi
+                          ? "आख़िरी जाँच"
+                          : "Final check"
+                        : step < 0
+                          ? hi
+                            ? "पहले, आपकी बात"
+                            : "First, your story"
+                          : hi
+                            ? `बात ${step + 1} / 7`
+                            : `Detail ${step + 1} of 7`}
                     </span>
-                    <span className="step-count">
-                      {step < 0
-                        ? "Your story"
-                        : `${Math.min(step + 1, 7)} / 7 details`}
+                    <span>
+                      {hi
+                        ? `${completed} बातें जाँचीं`
+                        : `${completed} details checked`}
                     </span>
                   </div>
-                  <div className="assistant-avatar">
-                    <Volume2 size={24} />
-                  </div>
-                  <p className="assistant-reply" lang={lang}>
-                    {reply}
-                  </p>
-                  <button
-                    className="listen-link"
-                    onClick={() =>
-                      speaking ? stopSpeaking() : void speak(reply)
-                    }
+                  <div
+                    className="progress-track"
+                    role="progressbar"
+                    aria-label="Details checked"
+                    aria-valuenow={completed}
+                    aria-valuemin={0}
+                    aria-valuemax={7}
                   >
-                    <Volume2 size={18} />
-                    {speaking
-                      ? "रोकें / Stop playback"
-                      : "फिर सुनिए / Hear again"}
-                  </button>
-                  {heard && (
-                    <div className="heard">
-                      <span>WE HEARD · हमने सुना</span>
-                      <p>“{heard}”</p>
-                      <small>
-                        This transcript can be wrong. Correct it by speaking.
-                      </small>
+                    {fields.map((f) => (
+                      <i
+                        key={f}
+                        className={c.facts[f].status !== "draft" ? "done" : ""}
+                      />
+                    ))}
+                  </div>
+                  {screen === "review" ? (
+                    <div className="review-prompt">
+                      <span className="review-symbol">
+                        <Check size={27} />
+                      </span>
+                      <h2>
+                        {approved(c)
+                          ? hi
+                            ? "आपकी बात मंज़ूर हो गई।"
+                            : "You approved this account."
+                          : hi
+                            ? "आपकी बात ठीक लिखी है?"
+                            : "Does this reflect your account?"}
+                      </h2>
+                      <p>
+                        {hi
+                          ? "पूरा हिसाब सुनिए। कुछ गलत हो तो बोलिए, जैसे “मैंने बाईस दिन काम किया।”"
+                          : "Hear the full account. Correct anything by speaking, for example “I worked twenty-two days.”"}
+                      </p>
+                      <details className="readback-text">
+                        <summary>
+                          {hi ? "पूरा जवाब पढ़ें" : "Read the full reply"}
+                        </summary>
+                        <p>{reply}</p>
+                      </details>
                     </div>
+                  ) : (
+                    <p className="assistant-reply" lang={lang}>
+                      {reply}
+                    </p>
                   )}
-                  <div className="mic-area">
-                    <div className={recording ? "wave recording" : "wave"}>
-                      {[
-                        12, 24, 17, 35, 48, 27, 39, 18, 29, 14, 25, 40, 20, 31,
-                        13,
-                      ].map((h, i) => (
-                        <i
-                          key={i}
-                          style={{ height: h, animationDelay: `${i * 0.06}s` }}
-                        />
-                      ))}
-                    </div>
+                  <div className="reply-controls">
+                    <button
+                      className="listen-link"
+                      onClick={() =>
+                        speaking || voiceLoading
+                          ? stopSpeaking()
+                          : void speak(reply)
+                      }
+                    >
+                      {speaking || voiceLoading ? (
+                        <Square size={16} />
+                      ) : (
+                        <Volume2 size={19} />
+                      )}{" "}
+                      {speaking || voiceLoading
+                        ? hi
+                          ? "आवाज़ रोकें"
+                          : "Stop playback"
+                        : hi
+                          ? "फिर सुनिए"
+                          : "Hear again"}
+                    </button>
+                    <span>
+                      {voiceNotice
+                        ? hi
+                          ? "साधारण आवाज़"
+                          : "Basic fallback"
+                        : prefs.provider === "local"
+                          ? hi
+                            ? "लोकल आवाज़"
+                            : "Local speech"
+                          : hi
+                            ? "ऑनलाइन टेस्ट आवाज़"
+                            : "Online test voice"}
+                    </span>
+                  </div>
+                  {voiceNotice && (
+                    <p className="voice-notice" role="status">
+                      {voiceNotice}
+                    </p>
+                  )}
+                  <div className={"mic-area " + (recording ? "recording" : "")}>
                     <button
                       className={"mic " + (recording ? "is-recording" : "")}
                       onClick={() => void toggleRecording()}
@@ -872,111 +1281,209 @@ function App() {
                       ) : recording ? (
                         <Square size={28} fill="currentColor" />
                       ) : (
-                        <Mic size={32} />
+                        <Mic size={33} />
                       )}
                     </button>
-                    <strong>
-                      {busy
-                        ? "समझ रहे हैं… / Transcribing"
-                        : recording
-                          ? "बोलिए। खत्म होने पर दबाइए।"
-                          : "दबाइए और बोलिए"}
-                    </strong>
-                    <small>
-                      {recording
-                        ? "Up to 60 seconds · tap to stop"
-                        : "Tap to speak · Hindi, English or both"}
-                    </small>
+                    <div className="mic-instructions">
+                      <strong>
+                        {busy
+                          ? hi
+                            ? "आपकी बात समझ रहे हैं…"
+                            : "Understanding your words…"
+                          : recording
+                            ? hi
+                              ? "बोलिए। खत्म हो तो दबाइए।"
+                              : "Speak. Tap again when done."
+                            : hi
+                              ? "दबाइए और बोलिए"
+                              : "Tap and speak"}
+                      </strong>
+                      <span>
+                        {recording
+                          ? hi
+                            ? "एक बार में 60 सेकंड तक"
+                            : "Up to 60 seconds at a time"
+                          : hi
+                            ? "हिन्दी, English या दोनों मिलाकर"
+                            : "Hindi, English, or a mix of both"}
+                      </span>
+                      {recording && (
+                        <div className="wave" aria-hidden="true">
+                          {[10, 18, 26, 14, 24, 32, 19, 13, 27, 18, 10].map(
+                            (h, i) => (
+                              <i
+                                key={i}
+                                style={{
+                                  height: h,
+                                  animationDelay: `${i * 0.08}s`,
+                                }}
+                              />
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="voice-shortcuts">
-                    {pending && (
-                      <button
-                        onClick={() =>
-                          receive(lang === "hi" ? "हाँ सही है" : "yes correct")
-                        }
-                      >
-                        <Check size={17} /> हाँ, सही है
-                      </button>
-                    )}
-                    <button
-                      onClick={() => (step < 0 ? ask(0) : receive("पता नहीं"))}
-                      disabled={screen === "review"}
-                    >
-                      पता नहीं / Skip
-                    </button>
-                    <button onClick={() => void speak(reply)}>
-                      <RotateCcw size={15} /> दोबारा
-                    </button>
-                  </div>
-                  <details
-                    className="helper"
-                    onToggle={(e) => setShowText(e.currentTarget.open)}
-                  >
-                    <summary>Other ways to answer / सहायक विकल्प</summary>
-                    {showText && (
+                    {pending ? (
                       <>
-                        <label className="file-control secondary">
-                          <Upload size={16} /> Upload a voice recording
-                          <input
-                            type="file"
-                            accept="audio/*"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) void transcribe(f, f.name);
-                            }}
-                          />
-                        </label>
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            receive(draft);
-                            setDraft("");
+                        <button
+                          className="confirm-answer"
+                          onClick={() =>
+                            receive(hi ? "हाँ सही है" : "yes correct")
+                          }
+                        >
+                          <Check size={18} />
+                          {hi ? "हाँ, सही है" : "Yes, correct"}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPending(null);
+                            say(
+                              hi
+                                ? questions[pending.field]
+                                : englishQuestions[pending.field],
+                            );
                           }}
                         >
-                          <input
-                            aria-label="Helper text answer"
-                            placeholder="Optional helper text. Voice is the main flow."
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                          />
-                          <button type="submit">Use answer</button>
-                        </form>
-                        <p>
-                          For permission failures or testing. Text entry is
-                          optional.
-                        </p>
+                          {hi ? "नहीं, बदलना है" : "No, let me change it"}
+                        </button>
                       </>
+                    ) : null}
+                    {screen !== "review" && (
+                      <button
+                        onClick={() =>
+                          step < 0
+                            ? ask(0)
+                            : receive(hi ? "पता नहीं" : "I do not know")
+                        }
+                      >
+                        {step < 0
+                          ? hi
+                            ? "सीधे सवाल पूछिए"
+                            : "Ask me the questions"
+                          : hi
+                            ? "अभी याद नहीं"
+                            : "I don’t remember"}
+                      </button>
                     )}
-                  </details>
+                  </div>
                   {screen === "review" && (
                     <div className="approval-actions">
                       <button
                         className="secondary"
                         onClick={() => readSummary()}
                       >
-                        <Volume2 size={17} /> Read full summary
+                        <Volume2 size={19} />
+                        {hi ? "पूरा हिसाब सुनें" : "Hear full account"}
                       </button>
                       <button
                         className="primary"
                         disabled={!canApprove(c) || approved(c)}
                         onClick={() => receive("approve")}
                       >
-                        <Check size={18} />
-                        {approved(c) ? "Approved" : "This reflects my account"}
+                        <Check size={19} />
+                        {approved(c)
+                          ? hi
+                            ? "मंज़ूर है"
+                            : "Approved"
+                          : hi
+                            ? "हाँ, मेरी बात सही है"
+                            : "This reflects my account"}
                       </button>
                     </div>
                   )}
+                  {heard && (
+                    <div className="heard">
+                      <span>{hi ? "आपकी बात से हमने सुना" : "WE HEARD"}</span>
+                      <p>“{heard}”</p>
+                      <small>
+                        {hi
+                          ? "सुनने में गलती हो सकती है। सही बात बोलकर बदल दीजिए।"
+                          : "We may have misheard. Speak again to correct it."}
+                      </small>
+                    </div>
+                  )}
+                  <details
+                    className="helper"
+                    onToggle={(e) => setShowText(e.currentTarget.open)}
+                  >
+                    <summary>
+                      {hi
+                        ? "माइक न चले या किसी की मदद चाहिए?"
+                        : "Microphone trouble or using a helper?"}
+                    </summary>
+                    {showText && (
+                      <>
+                        <label className="file-control secondary">
+                          <Upload size={18} />
+                          {hi
+                            ? "आवाज़ की फ़ाइल चुनें"
+                            : "Upload a voice recording"}
+                          <input
+                            type="file"
+                            accept="audio/*"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) void transcribe(f, f.name);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            if (!consent) {
+                              setScreen("home");
+                              return;
+                            }
+                            receive(draft);
+                            setDraft("");
+                          }}
+                        >
+                          <input
+                            aria-label="Helper text answer"
+                            placeholder={
+                              hi
+                                ? "सहायक यहाँ जवाब लिख सकता है"
+                                : "Optional helper text answer"
+                            }
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                          />
+                          <button
+                            type="submit"
+                            disabled={busy || !draft.trim()}
+                          >
+                            {hi ? "जवाब दें" : "Use answer"}
+                          </button>
+                        </form>
+                        <p>
+                          {hi
+                            ? "लिखना ज़रूरी नहीं है। यह केवल सहायक विकल्प है।"
+                            : "Typing is optional. The full flow works by voice."}
+                        </p>
+                      </>
+                    )}
+                  </details>
                 </>
               )}
             </section>
             <aside className="account">
               <div className="section-heading">
-                <span className="eyebrow">YOUR ACCOUNT</span>
-                <span className="saved">Saved on this device</span>
+                <span className="eyebrow">
+                  {hi ? "आपकी बात का हिसाब" : "YOUR ACCOUNT"}
+                </span>
+                <span className="saved">
+                  <i />
+                  {hi ? "यहीं सेव है" : "Saved here"}
+                </span>
               </div>
-              <h2>The details, in one place.</h2>
+              <h2>{hi ? "अब तक की बातें" : "The details so far"}</h2>
               <p className="account-hint">
-                Tap a detail to change it. Every change needs a new approval.
+                {hi
+                  ? "कोई बात बदलनी है? उस पर दबाइए।"
+                  : "Tap any detail to change it."}
               </p>
               <div className="facts">
                 {fields.map((f, i) => (
@@ -984,124 +1491,213 @@ function App() {
                     key={f}
                     className={
                       "fact " +
-                      (step === i && screen === "talk" ? "current" : "")
+                      (screen === "talk" && step === i ? "current" : "")
                     }
                     onClick={() => {
-                      setScreen("talk");
-                      returnToReview.current = fields.every(
-                        (key) => c.facts[key].status !== "draft",
-                      );
-                      setStep(i);
-                      setPending(null);
-                      say(lang === "hi" ? questions[f] : englishQuestions[f]);
+                      if (!consent) {
+                        setScreen("home");
+                        return;
+                      }
+                      editField(f);
                     }}
                   >
-                    <span className="fact-name">
-                      {hiLabels[f]}
-                      <small>{labels[f]}</small>
-                    </span>
-                    <span className="fact-value">
-                      {c.facts[f].value === null ? (
-                        <em>
-                          {c.facts[f].status === "unknown"
-                            ? "Unknown"
-                            : "To ask"}
-                        </em>
+                    <span className="fact-index">
+                      {c.facts[f].status === "confirmed" ? (
+                        <Check size={15} />
                       ) : (
-                        format(c.facts[f].value, f)
+                        String(i + 1).padStart(2, "0")
                       )}
+                    </span>
+                    <span className="fact-content">
+                      <span className="fact-name">
+                        {hi ? hiLabels[f] : labels[f]}
+                      </span>
+                      <strong
+                        className={c.facts[f].value === null ? "unfilled" : ""}
+                      >
+                        {c.facts[f].value === null
+                          ? c.facts[f].status === "unknown"
+                            ? hi
+                              ? "अभी पता नहीं"
+                              : "Left unknown"
+                            : hi
+                              ? "अभी पूछना है"
+                              : "Still to ask"
+                          : f === "days"
+                            ? `${c.facts[f].value} ${hi ? "दिन" : "days"}`
+                            : format(c.facts[f].value, f)}
+                      </strong>
                       <small className={c.facts[f].status}>
                         {c.facts[f].status === "confirmed"
-                          ? "✓ Read back & confirmed"
+                          ? hi
+                            ? "सुनकर सही बताया"
+                            : "Read back & confirmed"
                           : c.facts[f].status === "unknown"
-                            ? "Left unknown"
-                            : "Needs confirmation"}
+                            ? hi
+                              ? "खाली रखा है"
+                              : "Left unresolved"
+                            : c.facts[f].value !== null
+                              ? hi
+                                ? "सुनकर जाँचना है"
+                                : "Needs confirmation"
+                              : ""}
                       </small>
                     </span>
+                    {c.facts[f].value !== null && (
+                      <span className="edit-label">
+                        {hi ? "बदलें" : "Edit"}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
               <div className="balance">
-                <span>BEFORE ANY DEDUCTION</span>
+                <span>
+                  {hi ? "कटौती से पहले का हिसाब" : "BALANCE BEFORE DEDUCTIONS"}
+                </span>
                 <strong>
                   {calc ? `₹${calc.balance.toLocaleString("en-IN")}` : "—"}
                 </strong>
                 <p>
                   {calc
-                    ? `${c.facts.days.value} days × ₹${c.facts.rate.value} − ₹${calc.payments.toLocaleString("en-IN")} received`
-                    : "We calculate after rate, days and payments are confirmed."}
+                    ? `${c.facts.days.value} ${hi ? "दिन" : "days"} × ₹${c.facts.rate.value} − ₹${calc.payments.toLocaleString("en-IN")}`
+                    : hi
+                      ? "दिन, रोज़ की मज़दूरी और मिले पैसे जाँचने के बाद हिसाब बनेगा।"
+                      : "Calculated after days, daily rate and received payments are confirmed."}
                 </p>
                 {calc?.warning && <p className="warning">{calc.warning}</p>}
                 <small>
-                  Deductions stay separate for human review. This is an
-                  indicative calculation, not an award.
+                  {hi
+                    ? "कटौती अलग रखी है। यह आपकी बताई बात का हिसाब है, कोई फैसला नहीं।"
+                    : "Deductions stay separate. This is an indicative calculation of the worker’s account."}
                 </small>
               </div>
               <button
                 className="secondary full"
+                disabled={!consent}
                 onClick={() => {
                   setScreen("review");
                   readSummary();
                 }}
               >
-                <Volume2 size={17} /> Hear & review account
-                <ChevronRight size={16} />
+                <Volume2 size={18} />
+                {hi ? "अपनी पूरी बात सुनें" : "Hear & review account"}
               </button>
               <button
                 className="primary full"
                 disabled={!approved(c)}
                 onClick={() => void handleExport()}
               >
-                <Download size={18} /> Download approved case pack
+                <Download size={19} />
+                {hi ? "मंज़ूर किया हुआ पैक रखें" : "Download approved pack"}
               </button>
-              <button
-                className="plain"
-                disabled={!approved(c)}
-                onClick={() =>
-                  download(
-                    new Blob([summaryText(c)], {
-                      type: "text/plain;charset=utf-8",
-                    }),
-                    `haqbol-summary.txt`,
-                  )
-                }
-              >
-                Download summary only
-              </button>
+              {approved(c) && (
+                <button
+                  className="plain"
+                  onClick={() =>
+                    download(
+                      new Blob([summaryText(c)], {
+                        type: "text/plain;charset=utf-8",
+                      }),
+                      "haqbol-summary.txt",
+                    )
+                  }
+                >
+                  {hi
+                    ? "केवल लिखी हुई बात डाउनलोड करें"
+                    : "Download text summary only"}
+                </button>
+              )}
+              <p className="sharing-note">
+                <ShieldCheck size={16} />
+                {hi ? "साझा करना आपका फैसला है।" : "Sharing is your choice."}
+              </p>
             </aside>
           </div>
           <div className="bottom-note">
-            <ShieldCheck size={17} />
+            <ShieldCheck size={19} />
             <span>
-              A preparation tool for human support. No complaint filed. No
-              promise of wage recovery.
+              {hi
+                ? "यह मदद माँगने की तैयारी है। आगे का कदम केसवर्कर के साथ तय करें।"
+                : "Preparation for human support. No complaint filed. No promise of recovery."}
             </span>
             <button
               onClick={() => {
                 if (
                   confirm(
-                    "Delete this draft and its locally saved recordings? Export first if you need a copy.",
+                    hi
+                      ? "यह ड्राफ़्ट और इस ब्राउज़र की रिकॉर्डिंग मिटा दें? ज़रूरत हो तो पहले पैक डाउनलोड करें।"
+                      : "Delete this draft and its local recordings? Export first if you need a copy.",
                   )
                 ) {
+                  stopSpeaking();
                   clearCase();
                   commit(newCase());
                   setScreen("home");
                   setConsent(false);
                   setHeard("");
+                  setPending(null);
                 }
               }}
             >
-              <Trash2 size={15} /> Delete local account
+              <Trash2 size={16} />
+              {hi ? "यहाँ से मिटाएँ" : "Delete local account"}
             </button>
           </div>
         </main>
       )}
       <footer>
         <span>
-          HaqBol <b>·</b> A voice-first wage account
+          <span className="footer-mark">HaqBol</span> ·{" "}
+          {hi
+            ? "आपकी आवाज़ से, आपकी बात तक।"
+            : "From your voice to an account you can check."}
         </span>
-        <span>Prototype · Hindi / English · Human review required</span>
+        <span>
+          {hi
+            ? "टेस्ट प्रोटोटाइप · इंसान की समीक्षा ज़रूरी"
+            : "Test prototype · Human review required"}
+        </span>
       </footer>
+      <VoiceSettings
+        open={voiceSettingsOpen}
+        onClose={() => {
+          stopSpeaking();
+          setVoiceSettingsOpen(false);
+        }}
+        lang={lang}
+        setLang={(l) => {
+          stopSpeaking();
+          setLang(l);
+          if (screen === "review") setReply(spokenSummary(cRef.current, l));
+          else if (screen === "talk")
+            setReply(
+              pending
+                ? confirmReply(pending.field, pending.value, l)
+                : step < 0
+                  ? l === "hi"
+                    ? welcome
+                    : "Hello. I am Saathi, your AI assistant. Tell me about the work and unpaid wages in your own words."
+                  : l === "hi"
+                    ? questions[fields[Math.min(step, 6)]]
+                    : englishQuestions[fields[Math.min(step, 6)]],
+            );
+        }}
+        prefs={prefs}
+        onChange={(v) => {
+          stopSpeaking();
+          setPrefs(v);
+          setVoiceNotice("");
+          if (v.provider !== prefs.provider) {
+            setConsent(false);
+            setScreen("home");
+          }
+        }}
+        onPreview={previewVoice}
+        previewing={previewing}
+        sarvamAvailable={sarvamAvailable}
+        notice={voiceNotice}
+      />
     </div>
   );
 }

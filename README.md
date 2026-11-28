@@ -4,7 +4,9 @@
 
 HaqBol is a Build for Bharat prototype for a migrant construction worker preparing to seek help with unpaid wages. The worker can speak, answer one short question at a time, hear a read-back, correct a detail, approve the account and download a case pack. A human caseworker decides the next step.
 
-[Pitch PDF](docs/HaqBol-Round-2-Pitch.pdf) · [1:32 demo MP4](docs/HaqBol-Demo.mp4) · [Round 2 handoff](docs/round2-submission.md). The portal requires a YouTube watch link; the MP4 preview is prepared for review and upload.
+![Refreshed Hindi worker interface](docs/images/worker-home.jpg)
+
+[Pitch PDF](docs/HaqBol-Round-2-Pitch.pdf) · [1:32 demo MP4](docs/HaqBol-Demo.mp4) · [Round 2 handoff](docs/round2-submission.md). These presentation files show the earlier interface and local voice. The current app adds the interface and free online voice described below. The portal requires a YouTube watch link; no upload or final submission is implied.
 
 ## Run it in one command
 
@@ -16,7 +18,7 @@ docker compose up --build
 
 Open **http://127.0.0.1:7860**. The published port serves the application’s main screen.
 
-**No API key, account, `.env` file or paid service is required.** The interface starts while the public multilingual Whisper model downloads in the background. Watch the speech status at the top of the screen. First startup needs internet for Docker images, Python/npm packages and model weights. The model cache survives container recreation in the `speech-models` volume. Subsequent speech processing runs on the Docker host once its assets are cached.
+**No API key, account, `.env` file or paid service is required.** The interface starts while the public multilingual Whisper model downloads in the background. Watch the speech status at the top of the screen. First startup needs internet for Docker images, Python/npm packages and model weights. The model cache survives container recreation in the `speech-models` volume. Subsequent recognition runs on the Docker host once its assets are cached. Natural reply speech uses the free online test mode after consent; basic local speech is available without an external voice service.
 
 Use a modern browser. Microphone access needs permission and a secure context. Loopback addresses (`127.0.0.1` or `localhost`) qualify; ordinary HTTP on a LAN address generally does not. On Windows, if `localhost` refuses the connection, use `127.0.0.1`.
 
@@ -58,7 +60,15 @@ The browser records WebM/Opus (or the available MediaRecorder format). FastAPI p
 
 A conservative TypeScript parser supports common Hindi/English integer phrases. It does not use an LLM. Unknown is distinct from zero. Unconfirmed figures cannot drive the balance. Decimal, approximate, ambiguous or non-daily arrangements remain unresolved for human review. Unsupported numeric wording prompts a short repeat rather than using a partially recognised number.
 
-Replies use a matching browser speech voice marked as local where available, with a keyless eSpeak NG server fallback. Remote browser voices are not selected. eSpeak is robotic and Hindi playback quality needs testing. Speech recognition can be wrong, including on names, accents, noise and mixed languages. Each answer must be read back and confirmed. After repeated failures, the interface offers unknown/skip and trusted-helper options without requiring typing or English.
+Saathi is clearly identified as an AI assistant. The redesigned worker screen uses one short question at a time, a large microphone, spoken read-backs and explicit yes/change controls. Hindi and English have their own reply wording rather than duplicate bilingual system messages.
+
+The default **natural online test voice** uses [edge-tts](https://github.com/rany2/edge-tts), a third-party client for Microsoft's Edge speech service. No key or paid account is required for this test. Hindi offers Swara (female) and Madhur (male); Indian English offers Neerja (female) and Prabhat (male). Speech is slightly slower than the provider default. These are voice choices, not impersonations of real caseworkers. This is **not the supported Azure Speech API**; no continued free access, availability or production SLA is promised.
+
+Online voice requires consent: reply text, including any account details read back, is sent to Microsoft. Original worker recordings still go only to this app's transcription server. The voice dialog offers a public sample before starting. Choosing a different provider clears consent. With basic local voice selected, replies use eSpeak NG on this server, without an external speech provider. If online speech fails or times out, the app displays an explicit fallback notice and requests basic speech. It never silently switches to another cloud service. If both fail, the reply stays visible with an error; nothing is filled in by a canned answer.
+
+An **optional Sarvam adapter** is included but disabled unless `SARVAM_API_KEY` is configured on the server. No key is needed for the submitted Docker startup, and no Sarvam calls were made in free testing. It uses the [documented text-to-speech API](https://docs.sarvam.ai/api-reference/text-to-speech/convert) with Bulbul v4 Flash and Hindi/Indian English personas. This adapter has mocked boundary checks but has not been validated against a funded account. A key must never be placed in frontend code or committed. Sarvam quotas, credits, terms and voice quality require separate verification before enabling it.
+
+Speech recognition can be wrong, including on names, accents, noise and mixed languages. Better reply speech does not fix recognition accuracy. Each answer must be read back and confirmed. After repeated failures, the interface offers unknown/skip and trusted-helper options without requiring typing or English. Live synthetic Hindi speech generation succeeded, but a Whisper round-trip still misheard words and the rate; it is not evidence of accuracy with workers.
 
 Model loading/downloading, ready and error states are explicit. A failed model download leaves the main screen usable, but transcription cannot work until installation succeeds. Retry is offered. No canned transcript is substituted. Silence returns an error without filling a fact. The original recording is processed only after consent. Text entry and uploaded audio are optional fallbacks for permission failures or a helper.
 
@@ -76,6 +86,7 @@ npm run dev
 ```sh
 npm test
 npm run build
+python -m unittest discover -s tests -p "test_*.py"
 python scripts/check_speech.py http://127.0.0.1:7860
 ```
 
@@ -87,7 +98,7 @@ One worker, one daily-wage dispute at a time. No authentication, shared backend 
 
 The first proposed pilot is **20 workers and 2 caseworkers** at one support desk; no partner or pilot is secured. Future targets are 18/20 no-typing completion and 30% less median preparation time, with no increase in critical-field errors. These are plans, not results. A possible next test is three desks, 60 workers and six caseworkers in total. No national TAM is claimed. Worker access would remain free under an untested institutional-funding hypothesis.
 
-There is no metered speech API, but CPU, hosting, storage, bandwidth and support cost money. Measure per-intake processing and retention; cap duration/concurrency and consider desk-local deployment if costs rise. A cached tested model and pinned dependencies reduce reliance on upstream availability. Replacing a discontinued component still requires new accuracy and performance checks. Cold installations cannot transcribe without model downloads.
+The default test path has no metered API charges, but CPU, hosting, storage, bandwidth and support cost money. Optional Sarvam uses the configured account and may incur charges; it is never selected automatically. Free Edge speech is a test dependency with uncertain availability. Measure per-intake processing and retention; cap duration/concurrency and consider desk-local deployment if costs rise. A cached tested model and pinned dependencies reduce reliance on upstream availability. Replacing a discontinued component still requires new accuracy and performance checks. Cold installations cannot transcribe without model downloads.
 
 ## Context and attribution
 

@@ -2,7 +2,23 @@
 
 Observed 28 November 2026 on Windows with Docker Desktop Linux containers. These checks verify a prototype, not readiness for real legal casework.
 
-## Completed checks
+## Interface and free voice refresh
+
+The refreshed application was rebuilt with Docker Compose without a `.env` file. The speech model cache loaded successfully and the main service reported ready. Eight domain test groups and six provider-boundary tests passed. The frontend production build passed.
+
+Live HTTP tests generated all four Edge test voices: Hindi Swara and Madhur, Indian English Neerja and Prabhat. Responses were MP3 with `X-Voice-Provider: edge`, about 69–84 KB for the short samples, taking 3.0–3.9 seconds on this host. These are individual synthetic samples, not a latency benchmark or a human listening assessment. Basic local WAV also succeeded. Both online providers rejected requests without consent (403); an invalid persona was rejected (422). No Sarvam account or credits were used.
+
+Browser checks covered the Hindi voice dialog, public sample, playback state, the 390-pixel mobile speaking screen, readable controls and no horizontal overflow. An unnamed mobile navigation control and the scroll position after tapping a lower detail were fixed. Temporary viewport overrides were reset.
+
+A separate fictional account on the local development origin used the real transcription server. The included story recording produced a recognisable account with the four wage figures. Follow-up fields were supplied through the optional helper input and explicitly confirmed; this was **not an entirely spoken user test**. An unknown work period stayed unknown. Uploading the actual correction recording produced “22 days”; the balance disappeared until confirmation, then became ₹7,400. The “No, let me change it” control was exercised. Approval and download succeeded. The inspected ZIP contained approved revision 37, both original recordings and valid included-media paths. The existing account on the main app origin was not edited.
+
+A browser-only intercepted 503 response simulated an online speech outage. The app displayed “Basic fallback”, requested local WAV speech with a spoken explanation and kept the account intact. Raw interception was cleared and the test tab closed. No interception or test driver is shipped in the app.
+
+A generated Hindi sample was also sent through Whisper. It misheard ordinary words and the rate phrase. Better reply speech **does not establish better recognition**. No worker interviews, human listening assessment, regional-accent results or real hardware microphone test is claimed.
+
+The current default is consented online test speech; eSpeak is the local fallback. The following checks describe the earlier local-voice version unless stated otherwise.
+
+## Earlier baseline checks
 
 - `docker compose up --build -d` built the app and opened the main interface at `http://127.0.0.1:7860` without API keys or a `.env` file. The public model loaded asynchronously; `/api/health` distinguished server availability from speech readiness.
 - Eight domain test groups pass, with assertions for Hindi/English numbers, corrections, ambiguity, decimal rejection, unknown versus zero, confirmed-only arithmetic, deduction separation, overpayments and approval invalidation.

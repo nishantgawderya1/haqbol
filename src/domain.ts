@@ -65,7 +65,7 @@ export const questions: Record<Field, string> = {
   days: "कुल कितने दिन काम किया था?",
   paid: "अब तक कुल कितने रुपये मिले? अलग-अलग बार मिले हों तो रकम बताइए।",
   deduction:
-    "क्या कोई पैसा काटने की बात हुई? कितनी रकम, किस वजह से, और क्या आप सहमत हैं? नहीं तो “कोई कटौती नहीं” कहिए।",
+    "क्या ठेकेदार ने पैसा काटने की बात कही? जितना याद है, बताइए। ऐसा नहीं हुआ तो “कोई कटौती नहीं” कहिए।",
 };
 export const englishQuestions: Record<Field, string> = {
   employer: "Who hired you? A name or a description is enough.",

@@ -1,7 +1,6 @@
 """Keyless, local speech service. No worker recordings are retained by the server."""
 import asyncio
 import os
-import subprocess
 import tempfile
 import threading
 import time
@@ -12,6 +11,8 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from typing import Literal
+from backend.voice_service import options as voice_options, synthesize, VoiceConsentRequired, VoiceUnavailable
 
 state = {"status": "loading", "error": None, "model": os.getenv("WHISPER_MODEL", "small")}
 model = None
@@ -100,7 +101,15 @@ async def speech(file: UploadFile = File(...), language: str = Form("hi")):
 
 class SpeechText(BaseModel):
     text: str
-    language: str = "hi"
+    language: Literal["hi", "en"] = "hi"
+    provider: Literal["local", "edge", "sarvam"] = "local"
+    persona: Literal["warm", "steady"] = "warm"
+    cloud_consent: bool = False
+
+
+@app.get("/api/voices")
+def voices():
+    return voice_options()
 
 
 @app.post("/api/speak")
@@ -108,12 +117,12 @@ async def speak(body: SpeechText):
     if not body.text.strip() or len(body.text) > 1800:
         raise HTTPException(400, "Reply must be 1–1800 characters.")
     try:
-        result = await asyncio.to_thread(subprocess.run,
-            ["espeak-ng", "--stdout", "-v", "hi" if body.language == "hi" else "en", "-s", "135", body.text],
-            capture_output=True, check=True, timeout=20)
-        return Response(result.stdout, media_type="audio/wav")
-    except (OSError, subprocess.SubprocessError):
-        raise HTTPException(503, "Speech playback is unavailable. The reply is still shown on screen.")
+        data, media_type, provider = await synthesize(body.text, body.language, body.persona, body.provider, body.cloud_consent)
+        return Response(data, media_type=media_type, headers={"X-Voice-Provider": provider, "Cache-Control": "no-store"})
+    except VoiceConsentRequired as error:
+        raise HTTPException(403, str(error))
+    except VoiceUnavailable as error:
+        raise HTTPException(503, str(error))
 
 
 dist = Path(os.getenv("APP_DIST", str(Path(__file__).resolve().parent.parent / "dist")))

@@ -6,6 +6,7 @@ services:
     environment:
       WHISPER_MODEL: small
       ASR_THREADS: "4"
+      SARVAM_API_KEY: "${SARVAM_API_KEY:-}"
     volumes:
       - speech-models:/models
     healthcheck:

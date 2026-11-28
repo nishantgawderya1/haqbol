@@ -16,6 +16,8 @@ Source: authenticated [Build for Bharat dashboard](https://hackos.scaler.com/wis
 
 ## Prepared materials
 
+**App refresh:** the source now includes the redesigned Hindi/English worker interface and free online Hindi/Indian English test voices. The MP4 and PDF below show the earlier interface and local voice; they have not been regenerated for this refresh. Before the final submission, record the current interface and update the deck's dependency statement: natural online speech sends reply text to Microsoft, has no production SLA and falls back to local eSpeak. Sarvam is optional, disabled without a server key, and untested against a funded account. No paid API was used.
+
 - Project: **HaqBol**, unpaid-wage account preparation for human casework.
 - Suggested theme: **Livelihoods and small business**.
 - Public source: https://github.com/nishantgawderya1/haqbol
