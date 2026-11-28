@@ -66,9 +66,13 @@ describe("spoken numeric accounts", () => {
     expect(parseAnswer("days", "-3").error).toBeTruthy();
     expect(isYes("haan lekin bais din")).toBe(false);
     expect(isYes("हाँ सही है")).toBe(true);
+    expect(isYes("Yes, correct.")).toBe(true);
+    expect(isYes("हाँ, सही है।")).toBe(true);
+    expect(isYes("yes?")).toBe(false);
     expect(isApproval("do not approve")).toBe(false);
     expect(isApproval("मंजूर नहीं")).toBe(false);
     expect(isApproval("मंज़ूर है")).toBe(true);
+    expect(isApproval("Approve?")).toBe(false);
   });
 });
 describe("verified arithmetic and approval lifecycle", () => {

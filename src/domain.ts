@@ -366,13 +366,15 @@ export function isUnknown(t: string) {
   );
 }
 export function isYes(t: string) {
+  if (t.includes("?")) return false;
   return /^(haan|han|ha|yes|correct|right|sahi|theek|हाँ|हां|सही|ठीक)( सही है| sahi hai| correct| ठीक है| सही| hai)?[.!।]?$/i.test(
-    t.trim(),
+    normalize(t),
   );
 }
 export function isApproval(t: string) {
+  if (t.includes("?")) return false;
   return /^(approve|i approve|approve this account|मंजूर है|मंज़ूर है|मंजूर|मंज़ूर|स्वीकार है)[.!।]?$/i.test(
-    t.trim(),
+    normalize(t),
   );
 }
 export function format(value: string | number | null, f?: Field) {
