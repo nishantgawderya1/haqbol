@@ -63,7 +63,10 @@ The PDF contains selectable text and was visually reviewed. The MP4 decodes with
 ## Before the single submission
 
 1. Listen to the entire demo, including the correction and financial figures. Re-record the narration in your own voice if preferred.
-2. Try the real microphone in Hindi/Hinglish and English on the machine used for judging. Actual hardware microphone and worker accents have not been validated. Synthetic Hindi tests failed; the app must not be presented as field validated.
+2. Try the real microphone in Hindi/Hinglish and English on the machine used for judging. Actual hardware microphone and worker accents have not been validated. The new recognition comparison includes synthetic Hindi and six public human read-speech clips, with remaining failures. The app must not be presented as field validated. The existing MP4/PDF show the earlier recognizer; record the updated flow if demonstrating the upgrade.
 3. Upload the accepted MP4 to YouTube as public or unlisted. Check its watch link signed out, the public repository and the PDF.
 4. Enter the YouTube watch URL, repository and PDF in Round 2. Leave the optional live URL blank unless a public deployment is actually available.
 5. Review all fields before the final submit. The portal permits only one submission.
+
+
+Recognition update, 28 November 2026: current default on supported desktop Chrome is consented Google-backed Web Speech; local fallback is pinned Whisper large-v3-turbo. No API key is required. See [comparison and privacy limits](asr-comparison.md). The existing presentation assets have not been regenerated for this upgrade.

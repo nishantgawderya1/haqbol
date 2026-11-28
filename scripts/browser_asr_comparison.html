@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>HaqBol recognition test</title><style>body{font:17px system-ui;max-width:950px;margin:40px auto;padding:20px}button{font:inherit;padding:12px;margin:8px}pre{white-space:pre-wrap;font-size:15px}#state{padding:15px;background:#edf6f1}</style><h1>Browser recognition comparison</h1><p>Fixed synthetic/public test clips only. Audio goes to the browser's recognition service. A supplied audio track is used; no hardware microphone is requested.</p><button id="one">Test Hindi amount</button><button id="all">Run the same fixture set</button><p id="state">Ready</p><pre id="out"></pre><script>
+let results=[]; // Development harness: fixed synthetic/public fixtures only.
+async function run(row){
+ const C=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!C)throw Error('SpeechRecognition is unavailable in this browser');
+ const context=new AudioContext();await context.resume();
+ const buffer=await context.decodeAudioData(await(await fetch(row.file)).arrayBuffer());
+ const source=context.createBufferSource();source.buffer=buffer;
+ const dest=context.createMediaStreamDestination();source.connect(dest);
+ const track=dest.stream.getAudioTracks()[0];
+ const recognition=new C();recognition.lang=row.language==='hi'?'hi-IN':'en-IN';recognition.continuous=true;recognition.interimResults=false;
+ const started=performance.now();let words=[],error=null;
+ const result=await new Promise(resolve=>{
+  let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);track.stop();source.disconnect();context.close();resolve({id:row.id,text:words.join(' '),error,seconds:Math.round((performance.now()-started))/1000,audio_seconds:buffer.duration});};
+  const timer=setTimeout(()=>{error='timeout';recognition.abort();finish();},buffer.duration*1000+18000);
+  recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)words.push(e.results[i][0].transcript);};
+  recognition.onerror=e=>{error=e.error;words=[];recognition.abort();finish();};
+  recognition.onend=finish;
+  recognition.onstart=()=>{document.querySelector('#state').textContent='Recognising '+row.id;source.start(context.currentTime+.2);};
+  source.onended=()=>setTimeout(()=>recognition.stop(),900);
+  try{recognition.start(track);}catch(e){error=e.name+': '+e.message;finish();}
+ });
+ return result;
+}
+async function start(all){
+ results=[];document.querySelector('#one').disabled=true;document.querySelector('#all').disabled=true;
+ try{
+  const fixtures=await(await fetch('manifest.json')).json();
+  for(const row of (all?fixtures:fixtures.filter(f=>f.id==='hi-rate'))){
+   const result=await run(row);results.push(result);document.querySelector('#out').textContent=JSON.stringify({model:'Chrome Web Speech API',complete:all&&results.length===fixtures.length,rows:results},null,2);
+   if(result.error){document.querySelector('#state').textContent='Stopped: '+result.error;return;}
+  }
+  document.querySelector('#state').textContent='Finished';
+ }catch(e){document.querySelector('#state').textContent='Test error: '+e.message;}
+ finally{document.querySelector('#one').disabled=false;document.querySelector('#all').disabled=false;}
+}
+document.querySelector('#one').onclick=()=>start(false);document.querySelector('#all').onclick=()=>start(true);
+</script>

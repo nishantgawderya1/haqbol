@@ -1,0 +1,366 @@
+{
+  "human_data_attribution": "Google FLEURS (Conneau et al.), Hindi test split, CC-BY 4.0, https://huggingface.co/datasets/google/fleurs; revision and original filename recorded per human clip. Synthetic clips generated for HaqBol, fictional details only.",
+  "fixtures": [
+    {
+      "id": "hi-rate",
+      "file": "hi-rate.wav",
+      "language": "hi",
+      "reference": "सात सौ रुपये।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "rate",
+      "expected": 700,
+      "sha256": "486f56ceded64d687435f8af7323f8463a90e406a960e72e0af96e02aa92c835"
+    },
+    {
+      "id": "hi-days",
+      "file": "hi-days.wav",
+      "language": "hi",
+      "reference": "बाईस दिन।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "days",
+      "expected": 22,
+      "sha256": "63c20c7f72b4e9bd22120cdf4e61e7843d9c43eb0798a88b85ca184a4b743f35"
+    },
+    {
+      "id": "hi-correction",
+      "file": "hi-correction.wav",
+      "language": "hi",
+      "reference": "बीस नहीं, बाईस दिन काम किया।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "days",
+      "expected": 22,
+      "sha256": "0dfe87f2507a92ac6a90ffa658804e34d2e142d529dcb7b45e1fa5b7d4a3c625"
+    },
+    {
+      "id": "hi-payments",
+      "file": "hi-payments.wav",
+      "language": "hi",
+      "reference": "पाँच हज़ार और तीन हज़ार रुपये मिले।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "paid",
+      "expected": 8000,
+      "sha256": "d294c06805cd49d28b9c62a729925680376fbbaf5d6d1941146a94071d96a322"
+    },
+    {
+      "id": "hi-yes",
+      "file": "hi-yes.wav",
+      "language": "hi",
+      "reference": "हाँ, सही है।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "yes",
+      "expected": true,
+      "sha256": "74f55aa27989521cb29e9f207abb725ed47728d29cc2fb63b2657104e0f9f9a0"
+    },
+    {
+      "id": "hi-negative",
+      "file": "hi-negative.wav",
+      "language": "hi",
+      "reference": "नहीं, यह सही नहीं है।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "yes",
+      "expected": false,
+      "sha256": "34d3feec3cdf745278aede55acafd00b89a95b271edae6ece126bbc2b3705a1e"
+    },
+    {
+      "id": "hi-unknown",
+      "file": "hi-unknown.wav",
+      "language": "hi",
+      "reference": "मुझे तारीख याद नहीं है।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "unknown",
+      "expected": true,
+      "sha256": "5ccfb7a4ce3a5bb397aa0a243a18fe3e64a8134101f539e643aae1a69e21b65b"
+    },
+    {
+      "id": "hi-approve",
+      "file": "hi-approve.wav",
+      "language": "hi",
+      "reference": "मंज़ूर है।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "approval",
+      "expected": true,
+      "sha256": "1b1ed28c883537cf14d5b98b8072ecff7387855533a81a893e2525bd6699258a"
+    },
+    {
+      "id": "hi-no-approval",
+      "file": "hi-no-approval.wav",
+      "language": "hi",
+      "reference": "नहीं, मंज़ूर नहीं है।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "approval",
+      "expected": false,
+      "sha256": "6f5e932f5ab01a52353f2c65d0bf9864edec5cc0991174bf6717633a1613ab36"
+    },
+    {
+      "id": "hi-days-male",
+      "file": "hi-days-male.wav",
+      "language": "hi",
+      "reference": "मैंने कुल पैंतीस दिन काम किया था।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "days",
+      "expected": 35,
+      "sha256": "e284fa0b8606448fa91043e92fd607a6b3877a3abb7173d63fbc7a35a54df24c"
+    },
+    {
+      "id": "hi-rate-male",
+      "file": "hi-rate-male.wav",
+      "language": "hi",
+      "reference": "एक दिन के छह सौ पचास रुपये तय हुए थे।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "rate",
+      "expected": 650,
+      "sha256": "75b8bd5867986bf2d624ac28005b9b89b3d77bd724cfd4776e54fd12ed0f855a"
+    },
+    {
+      "id": "hi-payments-male",
+      "file": "hi-payments-male.wav",
+      "language": "hi",
+      "reference": "मुझे पाँच हज़ार और तीन हज़ार रुपये मिले हैं।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "paid",
+      "expected": 8000,
+      "sha256": "15fd1eb92ef2176a6151c7172e6aedd6bef01360251e555f70621776f9c6ee84"
+    },
+    {
+      "id": "mixed-days",
+      "file": "mixed-days.wav",
+      "language": "hi",
+      "reference": "मैंने construction site पर बाईस दिन काम किया।",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "days",
+      "expected": 22,
+      "sha256": "37a57547b3b7e74c3e333908d6bdcfcd97227fe74a4f06d2f3f4a1a20b77625d"
+    },
+    {
+      "id": "mixed-rate",
+      "file": "mixed-rate.wav",
+      "language": "hi",
+      "reference": "मेरा daily rate सात सौ रुपये तय हुआ था।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "rate",
+      "expected": 700,
+      "sha256": "683191594002e200dbcdfd880f1b624c487a72df88fe4ad70cc55eeb3b6b3d37"
+    },
+    {
+      "id": "hi-story",
+      "file": "hi-story.wav",
+      "language": "hi",
+      "reference": "मैंने कुर्ला में रमेश ठेकेदार के साथ काम किया। रोज़ के सात सौ रुपये तय हुए थे। मैंने बाईस दिन काम किया। पहले पाँच हज़ार और फिर तीन हज़ार रुपये मिले। ठेकेदार एक हज़ार रुपये काटने को कह रहा है, लेकिन मैं सहमत नहीं हूँ।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "numbers",
+      "expected": [
+        700,
+        22,
+        5000,
+        3000,
+        1000
+      ],
+      "sha256": "90bea18bf2a935f4879022e6d4adfea3d03cd81e1c7dfa70e43dc244b172bd30"
+    },
+    {
+      "id": "en-correction",
+      "file": "en-correction.wav",
+      "language": "en",
+      "reference": "I worked twenty two days, not twenty days.",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "days",
+      "expected": 22,
+      "sha256": "05c6defc2189d80287a186e827aade221d2a4f3534968b628366e8ec0fc879ce"
+    },
+    {
+      "id": "en-rate",
+      "file": "en-rate.wav",
+      "language": "en",
+      "reference": "Seven hundred rupees per day.",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "rate",
+      "expected": 700,
+      "sha256": "b56d38066ccbc8aed66d8816a582a6b57465a2aaf7234403de13add47f5f18c8"
+    },
+    {
+      "id": "en-unknown",
+      "file": "en-unknown.wav",
+      "language": "en",
+      "reference": "I do not know the dates.",
+      "kind": "synthetic-edge-tts",
+      "voice": "warm",
+      "check": "unknown",
+      "expected": true,
+      "sha256": "a017ee09f50fd24c30432a8fd74cfb131b888e93b80cd2aa6ec69fe2284ef19b"
+    },
+    {
+      "id": "hi-unrelated",
+      "file": "hi-unrelated.wav",
+      "language": "hi",
+      "reference": "मुझे एक गिलास पानी चाहिए।",
+      "kind": "synthetic-edge-tts",
+      "voice": "steady",
+      "check": "unrelated",
+      "expected": true,
+      "sha256": "1f249537ad20db07474036168b17a4710d0313b4aed5d272deb34fd8182c0455"
+    },
+    {
+      "id": "hi-rate-noise15",
+      "file": "hi-rate-noise15.wav",
+      "language": "hi",
+      "reference": "सात सौ रुपये।",
+      "kind": "synthetic-tts-plus-gaussian-noise",
+      "voice": "warm",
+      "check": "rate",
+      "expected": 700,
+      "snr_db": 15,
+      "sha256": "13541bf5f3a9c171784e89a8248fcfc14a166b7510b78af197a3bd572f6ae859"
+    },
+    {
+      "id": "hi-correction-noise15",
+      "file": "hi-correction-noise15.wav",
+      "language": "hi",
+      "reference": "बीस नहीं, बाईस दिन काम किया।",
+      "kind": "synthetic-tts-plus-gaussian-noise",
+      "voice": "warm",
+      "check": "days",
+      "expected": 22,
+      "snr_db": 15,
+      "sha256": "1dccbd67209230b842586757ae0d907bc86ff7b593e7b69e236e57c462909cc4"
+    },
+    {
+      "id": "mixed-rate-noise15",
+      "file": "mixed-rate-noise15.wav",
+      "language": "hi",
+      "reference": "मेरा daily rate सात सौ रुपये तय हुआ था।",
+      "kind": "synthetic-tts-plus-gaussian-noise",
+      "voice": "steady",
+      "check": "rate",
+      "expected": 700,
+      "snr_db": 15,
+      "sha256": "da9ddc553a92390f7ba2635918b7a1226617727442320b8add38403c39bfacce"
+    },
+    {
+      "id": "silence",
+      "file": "silence.wav",
+      "language": "hi",
+      "reference": "",
+      "kind": "non-speech",
+      "check": "empty",
+      "expected": true,
+      "sha256": "d303811b8c84619667cd0501342f84ec6cbe69f7aa3856dcf52fabda374c92b8"
+    },
+    {
+      "id": "noise-only",
+      "file": "noise-only.wav",
+      "language": "hi",
+      "reference": "",
+      "kind": "non-speech",
+      "check": "empty",
+      "expected": true,
+      "sha256": "02adac4ecb9b0cc9d26c855bf9d025e2a9babd2ff31a64a4e16e75ac9ef6e26f"
+    },
+    {
+      "id": "human-tar-hi-0",
+      "file": "human-tar-hi-0.wav",
+      "reference": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10011266027513218401.wav",
+        "gender": "MALE"
+      },
+      "sha256": "217f3abbd8e9cd3767d6e8b87d49fbf82421fc920a103de026b4586d7e644dc5"
+    },
+    {
+      "id": "human-tar-hi-1",
+      "file": "human-tar-hi-1.wav",
+      "reference": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10014385262415025488.wav",
+        "gender": "MALE"
+      },
+      "sha256": "b63e6ae5a8a5b53fcd5b60c467790baca13ca0c8490d35418d692ef7751a5459"
+    },
+    {
+      "id": "human-tar-hi-2",
+      "file": "human-tar-hi-2.wav",
+      "reference": "ऐसी कोई वैश्विक परिभाषा नहीं है जिसके लिए निर्मित सामान एंटीक होते हैं कुछ कर एजेंसियां 100 साल से पुराने सामान को एंटीक के तौर पर परिभाषित करती हैं",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10015817292782645020.wav",
+        "gender": "MALE"
+      },
+      "sha256": "6c1e02d23469dcb2717843a2f4db5f363841a4967376fb587a902fea992c8868"
+    },
+    {
+      "id": "human-tar-hi-3",
+      "file": "human-tar-hi-3.wav",
+      "reference": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10027305580492162464.wav",
+        "gender": "FEMALE"
+      },
+      "sha256": "e15385240ea707ea4edfce9db06808efc73658090d132015b8baee99514e2f30"
+    },
+    {
+      "id": "human-tar-hi-4",
+      "file": "human-tar-hi-4.wav",
+      "reference": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10069289676238419279.wav",
+        "gender": "MALE"
+      },
+      "sha256": "ebe88dec83ef1fc371bb3b5f6343cd8920d275a8a281b9976977d71a838bc2f4"
+    },
+    {
+      "id": "human-tar-hi-5",
+      "file": "human-tar-hi-5.wav",
+      "reference": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं",
+      "language": "hi",
+      "kind": "human-public-fleurs",
+      "metadata": {
+        "dataset": "google/fleurs",
+        "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+        "split": "test",
+        "original_file": "10107687492910459268.wav",
+        "gender": "FEMALE"
+      },
+      "sha256": "b853e4f4cc9e2c0e312a8ae0ce59bc3637319866de1a674045e0de3f5d240693"
+    }
+  ]
+}

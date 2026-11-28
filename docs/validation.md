@@ -1,5 +1,14 @@
 # Prototype validation
 
+## Recognition upgrade · 28 November 2026
+
+The shipped recognizers are now consented desktop Chrome Web Speech (fast default on supported browsers) and pinned local Whisper large-v3-turbo. The [30-clip comparison](asr-comparison.md) contains current results. The sections below retain earlier validation history; references there to small, base or server-only recognition describe those earlier versions.
+
+The latest browser check used a separate fictional account and supplied prerecorded audio to a real MediaStream track. The app’s actual MediaRecorder and Chrome recognizer heard Hindi rate, days, payments, yes, no and approval. A spoken no cleared the pending day count; an unbound yes did not restore it. A spoken refusal at review left the case unapproved. After a new readback, spoken approval enabled export. The inspected ZIP had revision-matched approval (39), 11 original audio files and no missing media paths. The confirmed calculation was 22 × ₹700 − ₹8,000 = ₹7,400, with an unknown work period and disputed deduction kept separate.
+
+A browser-only injected network error, with no transcript substituted, triggered the actual Whisper server retry of the original WebM recording and produced the ₹700 readback. The test driver and error override were removed by closing the test tab. The main-origin account was not edited. This does not test a hardware microphone, worker accents, background conversations or real internet outages.
+
+
 Observed 28 November 2026 on Windows with Docker Desktop Linux containers. These checks verify a prototype, not readiness for real legal casework.
 
 ## Hindi wording and ElevenLabs integration
@@ -45,7 +54,7 @@ The current default is consented online test speech; eSpeak is the local fallbac
 
 English synthetic story audio preserved ₹700/day, 20 days and ₹5,000 plus ₹3,000. The base model sometimes misheard ordinary words. Short synthetic Hindi and mixed-language clips failed badly, including incorrect automatic language detection.
 
-The current version supplies an explicit Hindi/Hinglish or English language hint and uses multilingual **small**, with base available only by editing Compose for a lower-resource experiment. Small improved the full English story, but short synthetic Hindi remained unreliable. A longer synthetic Hindi story preserved 20 days and the two payment amounts while mishearing other words, including the rate phrase. This is a failed stress test, not evidence of usable Hindi accuracy. Both eSpeak and a synthetic multilingual voice were tested; neither substitutes for human participants.
+That earlier version supplied an explicit Hindi/Hinglish or English language hint and uses multilingual **small**, with base available only by editing Compose for a lower-resource experiment. Small improved the full English story, but short synthetic Hindi remained unreliable. A longer synthetic Hindi story preserved 20 days and the two payment amounts while mishearing other words, including the rate phrase. This is a failed stress test, not evidence of usable Hindi accuracy. Both eSpeak and a synthetic multilingual voice were tested; neither substitutes for human participants.
 
 On this host, small took roughly 3.8 seconds for a 12.4-second English story and 6.7 seconds for a 9.6-second synthetic Hindi story. Some unintelligible synthetic inputs took much longer. These are individual observations, not a latency guarantee or benchmark. The final configuration disables repeated temperature fallback and rejects poor-score or highly repetitive decodes, so old timings do not establish final-version performance.
 

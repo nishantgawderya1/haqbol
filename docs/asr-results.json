@@ -1,0 +1,1436 @@
+{
+  "fixture_count": 30,
+  "human_count": 6,
+  "limitations": "Small convenience sample. Synthetic speech/noise is not worker validation; human clips are public read speech, not wage interviews.",
+  "reports": [
+    {
+      "model": "Chrome Web Speech API",
+      "complete": true,
+      "criticalPassed": 21,
+      "criticalTotal": 24,
+      "numbersPassed": 13,
+      "numbersTotal": 14,
+      "humanCER": 0.04700162074554295,
+      "medianSeconds": 5.162,
+      "latencyBasis": "playback plus service completion",
+      "medianPostAudioSeconds": 1.322,
+      "rows": [
+        {
+          "id": "hi-rate",
+          "text": "₹700",
+          "seconds": 3.641,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-days",
+          "text": "22 दिन",
+          "seconds": 3.308,
+          "audio_seconds": 2.016,
+          "appPass": true,
+          "numbers": [
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-correction",
+          "text": "20 नहीं 22 दिन काम किया",
+          "seconds": 5.138,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-payments",
+          "text": "5000 और ₹3000 मिले",
+          "seconds": 5.162,
+          "audio_seconds": 3.792,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "hi-yes",
+          "text": "हां सही है",
+          "seconds": 3.681,
+          "audio_seconds": 2.424,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-negative",
+          "text": "नहीं यह सही नहीं है",
+          "seconds": 4.6,
+          "audio_seconds": 3.288,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-unknown",
+          "text": "मुझे तारीख याद नहीं है",
+          "seconds": 4.338,
+          "audio_seconds": 3.072,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-approve",
+          "text": "मंजूर है",
+          "seconds": 3.261,
+          "audio_seconds": 1.992,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-no-approval",
+          "text": "नहीं मंजूर नहीं है",
+          "seconds": 4.668,
+          "audio_seconds": 3.384,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-days-male",
+          "text": "मैं कल 35 दिन काम किया था",
+          "seconds": 5.379,
+          "audio_seconds": 3.792,
+          "appPass": false,
+          "numbers": [
+            35
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-rate-male",
+          "text": "एक दिन के 650 रुपए तय हुए थे",
+          "seconds": 5.581,
+          "audio_seconds": 4.32,
+          "appPass": true,
+          "numbers": [
+            1,
+            650
+          ],
+          "parsed": {
+            "value": 650
+          }
+        },
+        {
+          "id": "hi-payments-male",
+          "text": "मुझे 5000 और ₹3000 मिले हैं",
+          "seconds": 6.214,
+          "audio_seconds": 4.944,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "mixed-days",
+          "text": "मैंने कंस्ट्रक्शन साइट पर 22 दिन काम किया",
+          "seconds": 5.698,
+          "audio_seconds": 4.32,
+          "appPass": true,
+          "numbers": [
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "mixed-rate",
+          "text": "मेरा डेली रेट ₹700 तय हुआ था",
+          "seconds": 5.625,
+          "audio_seconds": 4.248,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-story",
+          "text": "मैं कुर्ला में रमेश ठेकेदार के साथ काम किया रोज के साथ सो रुपए तय हुए थे मैंने 22 दिन काम किया पहले 5000 और फिर ₹3000 मिले ठेकेदार ₹1000 काटने को कह रहा है लेकिन मैं सहमत नहीं हूं",
+          "seconds": 23.498,
+          "audio_seconds": 21.96,
+          "appPass": false,
+          "numbers": [
+            22,
+            5000,
+            3000,
+            1000
+          ],
+          "parsed": null
+        },
+        {
+          "id": "en-correction",
+          "text": "",
+          "seconds": 7.092,
+          "audio_seconds": 3.864,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "en-rate",
+          "text": "700 rupees per day",
+          "seconds": 4.331,
+          "audio_seconds": 2.976,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "en-unknown",
+          "text": "I do not know the dates",
+          "seconds": 4.014,
+          "audio_seconds": 2.688,
+          "appPass": true,
+          "numbers": [
+            2
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-unrelated",
+          "text": "मुझे एक गिलास पानी चाहिए",
+          "seconds": 4.654,
+          "audio_seconds": 3.36,
+          "appPass": true,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-rate-noise15",
+          "text": "₹700",
+          "seconds": 3.636,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-correction-noise15",
+          "text": "20 नहीं 22 दिन काम किया",
+          "seconds": 5.106,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "mixed-rate-noise15",
+          "text": "मेरा डेली रेट ₹700 तय हुआ था",
+          "seconds": 5.499,
+          "audio_seconds": 4.248,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "silence",
+          "text": "",
+          "seconds": 4.293,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "noise-only",
+          "text": "",
+          "seconds": 4.328,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-0",
+          "text": "कुछ अंगों में अस्त्र केंद्रक होता है जिसका मतलब यहां की उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+          "seconds": 10.474,
+          "audio_seconds": 9.12,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-1",
+          "text": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नोटिस अगस्त में वह कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+          "seconds": 15.305,
+          "audio_seconds": 13.8,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-2",
+          "text": "ऐसी कोई वैश्विक परिभाषा नहीं है जिसके लिए निर्मित सामान एंटीक होते हैं कुछ कर एजेंसी या 100 साल से पुराने सामान को एंटीक के तौर पर परिभाषित करती है",
+          "seconds": 16.424,
+          "audio_seconds": 15,
+          "appPass": null,
+          "numbers": [
+            100
+          ],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-3",
+          "text": "टेलीविजन रिपोर्ट में प्लांट्स से निकलने वाला सफेद धुआं दिखाया गया है",
+          "seconds": 7.002,
+          "audio_seconds": 5.1,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-4",
+          "text": "इंटरनेट पर यह खोज शत्रुता पूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थान में कंपनी का पता प्रदान करेगी",
+          "seconds": 14.592,
+          "audio_seconds": 13.2,
+          "appPass": null,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-5",
+          "text": "अपनी सरकार के अलावा अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है",
+          "seconds": 11.954,
+          "audio_seconds": 10.62,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        }
+      ]
+    },
+    {
+      "model": "large-v3-turbo",
+      "complete": true,
+      "criticalPassed": 21,
+      "criticalTotal": 24,
+      "numbersPassed": 13,
+      "numbersTotal": 14,
+      "humanCER": 0.09076175040518639,
+      "medianSeconds": 13.2355,
+      "latencyBasis": "post-upload CPU inference, excluding model loading",
+      "medianPostAudioSeconds": null,
+      "rows": [
+        {
+          "id": "hi-rate",
+          "text": "700 रुपे",
+          "seconds": 14.126,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-days",
+          "text": "बाइस दिन",
+          "seconds": 11.058,
+          "audio_seconds": 2.016,
+          "appPass": true,
+          "numbers": [
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-correction",
+          "text": "20 नहीं, 22 दिन काम किया.",
+          "seconds": 11.528,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-payments",
+          "text": "पांच हजार और तीन हजार रुपए मिले",
+          "seconds": 11.977,
+          "audio_seconds": 3.792,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "hi-yes",
+          "text": "हाँ, सही है.",
+          "seconds": 11.16,
+          "audio_seconds": 2.424,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-negative",
+          "text": "नहीं या सही नहीं है",
+          "seconds": 10.556,
+          "audio_seconds": 3.288,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-unknown",
+          "text": "मुझे तारीक याद नहीं है",
+          "seconds": 11.068,
+          "audio_seconds": 3.072,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-approve",
+          "text": "मन्जूर है",
+          "seconds": 12.62,
+          "audio_seconds": 1.992,
+          "appPass": false,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-no-approval",
+          "text": "नहीं मनजूर नहीं है",
+          "seconds": 11.249,
+          "audio_seconds": 3.384,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-days-male",
+          "text": "मैंने कुल 35 दिन काम किया था.",
+          "seconds": 11.439,
+          "audio_seconds": 3.792,
+          "appPass": true,
+          "numbers": [
+            35
+          ],
+          "parsed": {
+            "value": 35
+          }
+        },
+        {
+          "id": "hi-rate-male",
+          "text": "एक दिन के 650 रुपए तै हुए थे।",
+          "seconds": 10.737,
+          "audio_seconds": 4.32,
+          "appPass": true,
+          "numbers": [
+            1,
+            650
+          ],
+          "parsed": {
+            "value": 650
+          }
+        },
+        {
+          "id": "hi-payments-male",
+          "text": "मुझे 5,000 और 3,000 रुपए मिले हैं",
+          "seconds": 11.169,
+          "audio_seconds": 4.944,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "mixed-days",
+          "text": "मैंने construction site पर 22 दिन काम किया.",
+          "seconds": 10.513,
+          "audio_seconds": 4.32,
+          "appPass": true,
+          "numbers": [
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "mixed-rate",
+          "text": "मेरा डेली रेट साथ सौ रुपय तै हुआ था.",
+          "seconds": 11.663,
+          "audio_seconds": 4.248,
+          "appPass": false,
+          "numbers": [
+            100
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-story",
+          "text": "मैंने कुर्ला में रमेश ठेकेदार के साथ काम किया। रोज के साथ सौ रुपए तै हुए थे। मैंने 22 दिन काम किया। पहले पाँच हजार और फिर तीन हजार रुपए मिले। ठेकेदार एक हजार रुपए काटने को कह रहा है। लेकिन मैं सहमत नहीं हूँ.",
+          "seconds": 36.194,
+          "audio_seconds": 21.96,
+          "appPass": false,
+          "numbers": [
+            100,
+            22,
+            5000,
+            3000,
+            1000
+          ],
+          "parsed": null
+        },
+        {
+          "id": "en-correction",
+          "text": "I worked 22 days, not 20 days.",
+          "seconds": 15.838,
+          "audio_seconds": 3.864,
+          "appPass": true,
+          "numbers": [
+            22,
+            20
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "en-rate",
+          "text": "700 rupees per day.",
+          "seconds": 15.658,
+          "audio_seconds": 2.976,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "en-unknown",
+          "text": "I do not know the dates.",
+          "seconds": 13.951,
+          "audio_seconds": 2.688,
+          "appPass": true,
+          "numbers": [
+            2
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-unrelated",
+          "text": "मुझे एक गिलास पानी चाहिए",
+          "seconds": 13.094,
+          "audio_seconds": 3.36,
+          "appPass": true,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-rate-noise15",
+          "text": "700 रुपे",
+          "seconds": 13.377,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-correction-noise15",
+          "text": "20 नहीं, 22 दिन काम किया",
+          "seconds": 15.381,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "mixed-rate-noise15",
+          "text": "मेरा डेली रेट 700 रुपए तै हुआ था",
+          "seconds": 19.99,
+          "audio_seconds": 4.248,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "silence",
+          "text": "",
+          "seconds": 0.425,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "noise-only",
+          "text": "",
+          "seconds": 0.054,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-0",
+          "text": "कुछ अणूओं में आस्तिर केंद्रक होता है जिसका मतलब यहां कि उन में थोड़े या बिना किसी जटके से तूटने की प्रवत्ती होती है",
+          "seconds": 23.944,
+          "audio_seconds": 9.12,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-1",
+          "text": "ग्रीन लेंड को बहुत कम जगव बसाया गया था नौर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलेंड से निर्वासित किया गया था और आगे पश्चम की यात्र करते समय ग्रीन लेंड मिला जिसे ग्रीन लेंड नाम दिया गया",
+          "seconds": 31.724,
+          "audio_seconds": 13.8,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-2",
+          "text": "आईसी कोई वैस्पिक परिवाशा नहीं है जिसके लिए निर्मित समान एंटिक होते हैं कुछ कर एजेंशिया शव साल से पुराने समान को एंटिक के तौर पर परिवाशित करती है",
+          "seconds": 19.072,
+          "audio_seconds": 15,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-3",
+          "text": "टेलेविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआ दिखाया गया है",
+          "seconds": 21.927,
+          "audio_seconds": 5.1,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-4",
+          "text": "इंटरनेट पर ये खोज सत्रुतापुर्ण परियावरंग पार्ठिकरम के लिए अक्सर आपको एक इस्थानने कमपनी का पता प्रदान करेगी",
+          "seconds": 33.71,
+          "audio_seconds": 13.2,
+          "appPass": null,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-5",
+          "text": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सला ले सकते हैं, हलाकि उनकी सला उनके नागरिकों को ध्यान में रखकर दी जाती है",
+          "seconds": 31.836,
+          "audio_seconds": 10.62,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        }
+      ]
+    },
+    {
+      "model": "Qwen3-ASR-0.6B",
+      "complete": true,
+      "criticalPassed": 19,
+      "criticalTotal": 24,
+      "numbersPassed": 10,
+      "numbersTotal": 14,
+      "humanCER": 0.12479740680713128,
+      "medianSeconds": 6.648,
+      "latencyBasis": "post-upload CPU inference, excluding model loading",
+      "medianPostAudioSeconds": null,
+      "rows": [
+        {
+          "id": "hi-rate",
+          "text": "सात सौ रुपय",
+          "seconds": 25.709,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-days",
+          "text": "बाईस दिन",
+          "seconds": 22.469,
+          "audio_seconds": 2.016,
+          "appPass": true,
+          "numbers": [
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-correction",
+          "text": "20 नहीं, 20 दिन काम किया.",
+          "seconds": 44.651,
+          "audio_seconds": 3.816,
+          "appPass": false,
+          "numbers": [
+            20,
+            20
+          ],
+          "parsed": {
+            "value": null,
+            "error": "एक ही अंक सही और गलत दोनों सुनाई दिया। सिर्फ सही अंक फिर बोलिए। / The same number was both accepted and rejected. Please repeat only the correct number."
+          }
+        },
+        {
+          "id": "hi-payments",
+          "text": "पाँच हजार और तीन हजार रुपये मिले",
+          "seconds": 13.352,
+          "audio_seconds": 3.792,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "hi-yes",
+          "text": "हाँ सही है",
+          "seconds": 2.997,
+          "audio_seconds": 2.424,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-negative",
+          "text": "नहीं, यह सही नहीं है.",
+          "seconds": 3.973,
+          "audio_seconds": 3.288,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-unknown",
+          "text": "मुझे तारीख याद नहीं है.",
+          "seconds": 4.056,
+          "audio_seconds": 3.072,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-approve",
+          "text": "मंजूर है",
+          "seconds": 1.942,
+          "audio_seconds": 1.992,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-no-approval",
+          "text": "नहीं मंजूर नहीं है",
+          "seconds": 3.853,
+          "audio_seconds": 3.384,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-days-male",
+          "text": "मैंने कुल पैंतीस दिन काम किया था.",
+          "seconds": 6.85,
+          "audio_seconds": 3.792,
+          "appPass": true,
+          "numbers": [
+            35
+          ],
+          "parsed": {
+            "value": 35
+          }
+        },
+        {
+          "id": "hi-rate-male",
+          "text": "एक दिन के छह सौ पचास रुपए तय हुए थे.",
+          "seconds": 6.446,
+          "audio_seconds": 4.32,
+          "appPass": true,
+          "numbers": [
+            1,
+            650
+          ],
+          "parsed": {
+            "value": 650
+          }
+        },
+        {
+          "id": "hi-payments-male",
+          "text": "मुझे पाँच हजार और तीन हजार रुपए मिले हैं.",
+          "seconds": 7.851,
+          "audio_seconds": 4.944,
+          "appPass": true,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": 8000
+          }
+        },
+        {
+          "id": "mixed-days",
+          "text": "मैंने कंstruction site पर 20 दिन काम किया.",
+          "seconds": 5.957,
+          "audio_seconds": 4.32,
+          "appPass": false,
+          "numbers": [
+            20
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "mixed-rate",
+          "text": "मेरा डेली रेट सात सौ रुपए तय हुआ था.",
+          "seconds": 7.389,
+          "audio_seconds": 4.248,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-story",
+          "text": "मैंने कुर्ला में रमेश ठेकेदार के साथ काम किया। रोज के साथ सौ रुपए तय हुए थे। मैंने 20 दिन काम किया। पहले पांच हजार और फिर तीन हजार रुपए मिले। ठेकेदार एक हजार रुपए काटने को कह रहा है, लेकिन मैं सहमत नहीं हूं.",
+          "seconds": 47.137,
+          "audio_seconds": 21.96,
+          "appPass": false,
+          "numbers": [
+            100,
+            20,
+            5000,
+            3000,
+            1000
+          ],
+          "parsed": null
+        },
+        {
+          "id": "en-correction",
+          "text": "I work twenty-two days, not twenty days.",
+          "seconds": 2.837,
+          "audio_seconds": 3.864,
+          "appPass": false,
+          "numbers": [
+            20
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "en-rate",
+          "text": "Seven hundred rupees per day.",
+          "seconds": 2.239,
+          "audio_seconds": 2.976,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "en-unknown",
+          "text": "I do not know the dates.",
+          "seconds": 2.063,
+          "audio_seconds": 2.688,
+          "appPass": true,
+          "numbers": [
+            2
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-unrelated",
+          "text": "मुझे एक गिलास पानी चाहिए.",
+          "seconds": 5.132,
+          "audio_seconds": 3.36,
+          "appPass": true,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-rate-noise15",
+          "text": "सात सौ रुपय",
+          "seconds": 2.797,
+          "audio_seconds": 2.352,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "hi-correction-noise15",
+          "text": "20 नहीं, 20 दिन काम किया.",
+          "seconds": 4.83,
+          "audio_seconds": 3.816,
+          "appPass": false,
+          "numbers": [
+            20,
+            20
+          ],
+          "parsed": {
+            "value": null,
+            "error": "एक ही अंक सही और गलत दोनों सुनाई दिया। सिर्फ सही अंक फिर बोलिए। / The same number was both accepted and rejected. Please repeat only the correct number."
+          }
+        },
+        {
+          "id": "mixed-rate-noise15",
+          "text": "मेरा daily rate सात सौ रुपए तय हुआ था",
+          "seconds": 5.442,
+          "audio_seconds": 4.248,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "silence",
+          "text": "",
+          "seconds": 0,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "noise-only",
+          "text": "",
+          "seconds": 0,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-0",
+          "text": "कुछ आंगुओं में आस्तर केंद्रक होता है, जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है.",
+          "seconds": 25.872,
+          "audio_seconds": 9.12,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-1",
+          "text": "Greenland को बहुत कम जगह बसाया गया था। North सगास में वे कहते हैं कि Eric Reed हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पर्चिंग की यात्रा करते समय Greenland मिला जिसे Greenland नाम दिया गया.",
+          "seconds": 52.99,
+          "audio_seconds": 13.8,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-2",
+          "text": "ऐसी कोई व्यक्ति परिवाशा नहीं है, जिसके लिए निर्मित सामान एंटिक होते हैं, कुछ कर एजेंसियां शव साल से पुराने सामान को एंटिक के तौर पर परिवाशित करती हैं.",
+          "seconds": 46.534,
+          "audio_seconds": 15,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-3",
+          "text": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद दूआ दिखाया गया है.",
+          "seconds": 34.585,
+          "audio_seconds": 5.1,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-4",
+          "text": "इंटरनेट पर यह खोज, सत्रुता पूर्ण, पर्यावरण पार्टिकुलर के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी.",
+          "seconds": 47.96,
+          "audio_seconds": 13.2,
+          "appPass": null,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-5",
+          "text": "अपनी सरकार के अलावा अन्य देशों के सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है",
+          "seconds": 56.592,
+          "audio_seconds": 10.62,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "complete": true,
+      "criticalPassed": 11,
+      "criticalTotal": 24,
+      "numbersPassed": 5,
+      "numbersTotal": 14,
+      "humanCER": 0.2171799027552674,
+      "medianSeconds": 3.2015000000000002,
+      "latencyBasis": "post-upload CPU inference, excluding model loading",
+      "medianPostAudioSeconds": null,
+      "rows": [
+        {
+          "id": "hi-rate",
+          "text": "सात सो रूपे",
+          "seconds": 3.227,
+          "audio_seconds": 2.352,
+          "appPass": false,
+          "numbers": [
+            7
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-days",
+          "text": "बाईिस दिन",
+          "seconds": 2.626,
+          "audio_seconds": 2.016,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-correction",
+          "text": "बीस नहीं, बाईस दिन काम किया",
+          "seconds": 2.979,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "hi-payments",
+          "text": "पाच हाजार और तीन हाजार रुपै मिले",
+          "seconds": 3.064,
+          "audio_seconds": 3.792,
+          "appPass": false,
+          "numbers": [
+            3
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-yes",
+          "text": "अ, सही है.",
+          "seconds": 2.674,
+          "audio_seconds": 2.424,
+          "appPass": false,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-negative",
+          "text": "नहीं, या सहीं नहीं है.",
+          "seconds": 3.596,
+          "audio_seconds": 3.288,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-unknown",
+          "text": "मुझे तारीक याद नहीं है",
+          "seconds": 4.803,
+          "audio_seconds": 3.072,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-approve",
+          "text": "मनजुर है",
+          "seconds": 2.91,
+          "audio_seconds": 1.992,
+          "appPass": false,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-no-approval",
+          "text": "नहीं, मनजोर नहीं है",
+          "seconds": 3.196,
+          "audio_seconds": 3.384,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "hi-days-male",
+          "text": "मैंने कुल पैंटीस दिन काम किया था",
+          "seconds": 3.494,
+          "audio_seconds": 3.792,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-rate-male",
+          "text": "",
+          "seconds": 8.857,
+          "audio_seconds": 4.32,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-payments-male",
+          "text": "मुजे 5,000 और 3,000 रुपः मिले हैं",
+          "seconds": 3.207,
+          "audio_seconds": 4.944,
+          "appPass": false,
+          "numbers": [
+            5000,
+            3000
+          ],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "mixed-days",
+          "text": "",
+          "seconds": 7.596,
+          "audio_seconds": 4.32,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "mixed-rate",
+          "text": "मेरा देली रेट साथ सो रुपे तैहूए ता.",
+          "seconds": 3.664,
+          "audio_seconds": 4.248,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-story",
+          "text": "मैंने कुरला मे रमेश ठेकेडार के साथ काम किया रोज के साथ सो रुपै तैहुए ते मैंने बाइस दिन काम किया पहले पाच हजार और फिर तीन हजार रुपै मिले ठेकेडार एक हजार रुपै काटने को कह रहा है लेकिन मैं सहमत नहीं हू",
+          "seconds": 7.116,
+          "audio_seconds": 21.96,
+          "appPass": false,
+          "numbers": [
+            22,
+            1000,
+            3000,
+            1000
+          ],
+          "parsed": null
+        },
+        {
+          "id": "en-correction",
+          "text": "I work 22 days, not 20 days.",
+          "seconds": 2.589,
+          "audio_seconds": 3.864,
+          "appPass": true,
+          "numbers": [
+            22,
+            20
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "en-rate",
+          "text": "700 rupees per day.",
+          "seconds": 2.402,
+          "audio_seconds": 2.976,
+          "appPass": true,
+          "numbers": [
+            700
+          ],
+          "parsed": {
+            "value": 700
+          }
+        },
+        {
+          "id": "en-unknown",
+          "text": "I do not know the dates.",
+          "seconds": 2.526,
+          "audio_seconds": 2.688,
+          "appPass": true,
+          "numbers": [
+            2
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-unrelated",
+          "text": "मुझे एक जिलास पानी चाहिए",
+          "seconds": 2.996,
+          "audio_seconds": 3.36,
+          "appPass": true,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "hi-rate-noise15",
+          "text": "साथ सो रुपे",
+          "seconds": 2.572,
+          "audio_seconds": 2.352,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "hi-correction-noise15",
+          "text": "बीस नहीं, बाईस दिन काम किया",
+          "seconds": 3.039,
+          "audio_seconds": 3.816,
+          "appPass": true,
+          "numbers": [
+            20,
+            22
+          ],
+          "parsed": {
+            "value": 22
+          }
+        },
+        {
+          "id": "mixed-rate-noise15",
+          "text": "मेरा देली रेट साथ सो रुपे तैफ हूँ आता",
+          "seconds": 3.102,
+          "audio_seconds": 4.248,
+          "appPass": false,
+          "numbers": [],
+          "parsed": {
+            "value": null,
+            "error": "इस जवाब के कुछ शब्द साफ़ नहीं समझे। सिर्फ अंक बोलिए, जैसे “सात सौ”। / Say just the number, or leave it unknown."
+          }
+        },
+        {
+          "id": "silence",
+          "text": "",
+          "seconds": 0.041,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "noise-only",
+          "text": "",
+          "seconds": 0.044,
+          "audio_seconds": 3,
+          "appPass": true,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-0",
+          "text": "कुछ अडवो में आजस्तर केंड़ग होता है, जिस का मतलब यहां की उन में खोड़े, या बिना किसी जटके से तुटने की प्रवत्ती होती है.",
+          "seconds": 4.849,
+          "audio_seconds": 9.12,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-1",
+          "text": "ग्रीन लेंड़ को बहुत कम जग़़ बसाया गया ता, नोर्श सगास में वे कहते हैं कि एरेक रेड रेद हत्या के लिए आइस लेंच से निरवासित की आप आप और अगे पश्चम की आप्र करते समय, ग्रीन लेंड मिला जिसे ग्रीन लेंड नाम दिया गया.",
+          "seconds": 6.899,
+          "audio_seconds": 13.8,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-2",
+          "text": "आईसी कोई वैस्पिक परिवाशा नहीं जिसके लिए निरमित समान आन्टिक होते है पुचकर आजंश्या शव साल से पुराने समान को आन्टिक के तोर पर परिवाशित करती है",
+          "seconds": 5.456,
+          "audio_seconds": 15,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-3",
+          "text": "तेलीविशन लिपोटो में प्लाँट से निकलनेवाला सबे दुवा दिखाया गया है।",
+          "seconds": 3.584,
+          "audio_seconds": 5.1,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-4",
+          "text": "अंटरनेट पर ये खोज सत्रुता पुर्न पर्यावरं पाटक्रम के लिया अक्सर आप को एक इस्तान ने कमपनी का पता प्रदान करेगी",
+          "seconds": 4.697,
+          "audio_seconds": 13.2,
+          "appPass": null,
+          "numbers": [
+            1
+          ],
+          "parsed": null
+        },
+        {
+          "id": "human-tar-hi-5",
+          "text": "अपनी सर्कार के लावाब अन्यदेशो की सर्कारो की सला लेए सकते है, हलाकी उनकी सला उनके नाग्रिको को दियान में रक्कल दी जाती है.",
+          "seconds": 4.859,
+          "audio_seconds": 10.62,
+          "appPass": null,
+          "numbers": [],
+          "parsed": null
+        }
+      ]
+    }
+  ]
+}
